@@ -256,10 +256,9 @@ class AgentLoop:
         self._extra_hooks: list[AgentHook] = hooks or []
         self._trace_store = None
         if tools_config.observability.enabled:
-            from nanobot.tracing.store import JsonlTraceStore
+            from nanobot.tracing.factory import create_store
             from nanobot.tracing.trace_hook import TraceHook
-            trace_dir = Path(tools_config.observability.trace_dir).expanduser()
-            self._trace_store = JsonlTraceStore(trace_dir)
+            self._trace_store = create_store(tools_config.observability)
             self._extra_hooks.append(TraceHook())
 
         self.context = ContextBuilder(workspace, timezone=timezone, disabled_skills=disabled_skills)

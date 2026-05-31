@@ -11,7 +11,7 @@ from typing import Any
 from nanobot.tracing.context import set_current
 from nanobot.tracing.metrics import MetricsAccumulator
 from nanobot.tracing.models import Span, SpanEvent, SpanKind, SpanStatus
-from nanobot.tracing.store import JsonlTraceStore
+from nanobot.tracing.store import TraceStore
 
 _collector_var: ContextVar["TraceCollector | None"] = ContextVar("trace_collector", default=None)
 
@@ -50,7 +50,7 @@ def _tool_category(name: str) -> str:
 class TraceCollector:
     def __init__(
         self,
-        store: JsonlTraceStore,
+        store: TraceStore,
         *,
         session_key: str = "",
         channel: str = "",

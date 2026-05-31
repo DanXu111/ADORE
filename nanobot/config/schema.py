@@ -167,7 +167,8 @@ class ObservabilityConfig(Base):
     """Agent observability / tracing configuration."""
 
     enabled: bool = False
-    trace_dir: str = "~/.nanobot/traces"
+    trace_dir: str = "."
+    backend: str = "jsonl"
     metrics_enabled: bool = True
 
 
