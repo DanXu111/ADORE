@@ -1,0 +1,32 @@
+"""Agent observability tracing package."""
+
+from nanobot.tracing.collector import TraceCollector, get_current_collector
+from nanobot.tracing.context import capture as capture_trace_context
+from nanobot.tracing.context import reset_context, set_context, set_current
+from nanobot.tracing.metrics import MetricsAccumulator
+from nanobot.tracing.models import Span, SpanEvent, SpanKind, SpanLink, SpanStatus
+from nanobot.tracing.store import JsonlTraceStore
+
+__all__ = [
+    "JsonlTraceStore",
+    "MetricsAccumulator",
+    "Span",
+    "SpanEvent",
+    "SpanKind",
+    "SpanLink",
+    "SpanStatus",
+    "TraceCollector",
+    "TraceHook",
+    "capture_trace_context",
+    "get_current_collector",
+    "reset_context",
+    "set_context",
+    "set_current",
+]
+
+
+def __getattr__(name: str):
+    if name == "TraceHook":
+        from nanobot.tracing.trace_hook import TraceHook
+        return TraceHook
+    raise AttributeError(f"module {name!r} has no attribute {name!r}")

@@ -254,6 +254,13 @@ class AgentLoop:
         self._last_usage: dict[str, int] = {}
         self._pending_turn_latency_ms: dict[str, int] = {}
         self._extra_hooks: list[AgentHook] = hooks or []
+        self._trace_store = None
+        if tools_config.observability.enabled:
+            from nanobot.tracing.store import JsonlTraceStore
+            from nanobot.tracing.trace_hook import TraceHook
+            trace_dir = Path(tools_config.observability.trace_dir).expanduser()
+            self._trace_store = JsonlTraceStore(trace_dir)
+            self._extra_hooks.append(TraceHook())
 
         self.context = ContextBuilder(workspace, timezone=timezone, disabled_skills=disabled_skills)
         self.sessions = session_manager or SessionManager(workspace)
@@ -771,6 +778,19 @@ class AgentLoop:
             + "\n\nPlease continue working toward the objective using your tools, "
             "or call complete_goal if the work is truly finished."
         ) if _goal_lines else SUSTAINED_GOAL_CONTINUE_PROMPT
+        collector = None
+        result = None
+        if self._trace_store and session is not None:
+            from nanobot.tracing.collector import TraceCollector
+            provider_name = getattr(getattr(self.provider, 'meta', None), 'name', '') or ''
+            collector = TraceCollector(
+                store=self._trace_store,
+                session_key=session.key,
+                channel=channel,
+                model=self.model,
+                provider_name=provider_name,
+            )
+            collector.start_turn()
         try:
             result = await self.runner.run(AgentRunSpec(
                 initial_messages=initial_messages,
@@ -802,6 +822,9 @@ class AgentLoop:
                 goal_continue_message=_goal_continue,
             ))
         finally:
+            if collector is not None:
+                stop = result.stop_reason if result is not None else "error"
+                collector.finish_turn(stop_reason=stop)
             reset_workspace_scope(workspace_token)
             reset_request_context(request_token)
             reset_file_states(file_state_token)

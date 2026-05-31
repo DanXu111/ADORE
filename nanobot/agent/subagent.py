@@ -171,6 +171,13 @@ class SubagentManager:
         )
         self._task_statuses[task_id] = status
 
+        trace_snapshot = None
+        try:
+            from nanobot.tracing.context import capture
+            trace_snapshot = capture()
+        except ImportError:
+            pass
+
         bg_task = asyncio.create_task(
             self._run_subagent(
                 task_id,
@@ -181,6 +188,7 @@ class SubagentManager:
                 origin_message_id,
                 temperature,
                 workspace_scope,
+                trace_snapshot,
             )
         )
         self._running_tasks[task_id] = bg_task
@@ -210,9 +218,18 @@ class SubagentManager:
         origin_message_id: str | None = None,
         temperature: float | None = None,
         workspace_scope: WorkspaceScope | None = None,
+        trace_snapshot: Any = None,
     ) -> None:
         """Execute the subagent task and announce the result."""
         logger.info("Subagent [{}] starting task: {}", task_id, label)
+
+        trace_token = None
+        if trace_snapshot is not None:
+            try:
+                from nanobot.tracing.context import set_context
+                trace_token = set_context(trace_snapshot)
+            except ImportError:
+                pass
 
         async def _on_checkpoint(payload: dict) -> None:
             status.phase = payload.get("phase", status.phase)
@@ -258,6 +275,12 @@ class SubagentManager:
             finally:
                 if token is not None:
                     reset_workspace_scope(token)
+                if trace_token is not None:
+                    try:
+                        from nanobot.tracing.context import reset_context
+                        reset_context(trace_token)
+                    except ImportError:
+                        pass
             status.phase = "done"
             status.stop_reason = result.stop_reason
 

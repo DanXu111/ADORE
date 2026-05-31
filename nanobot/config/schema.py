@@ -160,6 +160,15 @@ class AgentDefaults(Base):
         serialization_alias="consolidationRatio",
     )  # Consolidation target ratio (0.5 = 50% of budget retained after compression)
     dream: DreamConfig = Field(default_factory=DreamConfig)
+    observability: ObservabilityConfig = Field(default_factory=lambda: ObservabilityConfig())
+
+
+class ObservabilityConfig(Base):
+    """Agent observability / tracing configuration."""
+
+    enabled: bool = False
+    trace_dir: str = "~/.nanobot/traces"
+    metrics_enabled: bool = True
 
 
 class AgentsConfig(Base):
@@ -309,6 +318,7 @@ class ToolsConfig(Base):
     )  # allow WebUI Full Access shell checks against localhost services; legacy allowLocalPreviewAccess still reads
     mcp_servers: dict[str, MCPServerConfig] = Field(default_factory=dict)
     ssrf_whitelist: list[str] = Field(default_factory=list)  # CIDR ranges to exempt from SSRF blocking (e.g. ["100.64.0.0/10"] for Tailscale)
+    observability: ObservabilityConfig = Field(default_factory=lambda: ObservabilityConfig())
 
 
 class Config(BaseSettings):
