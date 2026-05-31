@@ -4,6 +4,32 @@ This document records every change made to this project, including the reasoning
 
 ---
 
+## [2026-05-31 17:15] SQLite Trace Store + Repository 查询层
+
+**Type**: feat
+**Files changed**:
+- `nanobot/tracing/sqlite_store.py` — 新增 SqliteTraceStore（WAL 模式、asyncio.Lock、6 个索引）
+- `nanobot/tracing/repository.py` — 新增 TraceRepository（trace tree、summary、search）
+- `nanobot/tracing/factory.py` — 新增 create_store() 工厂函数，按 backend 配置选择 store
+- `nanobot/tracing/store.py` — 新增 TraceStore Protocol，JsonlTraceStore 实现该协议
+- `nanobot/tracing/collector.py` — store 参数类型从 JsonlTraceStore 改为 TraceStore Protocol
+- `nanobot/tracing/__init__.py` — 导出 SqliteTraceStore、TraceRepository、TraceStore、create_store
+- `nanobot/agent/loop.py` — 用 create_store() 替换硬编码的 JsonlTraceStore(...)
+- `nanobot/config/schema.py` — ObservabilityConfig 新增 backend 字段（默认 "jsonl"）
+- `tests/tracing/test_sqlite_store.py` — 10 个测试（write、并发、分页、search）
+- `tests/tracing/test_repository.py` — 5 个测试（tree、summary、list、missing）
+
+**Why**: Phase 2 为 tracing 系统增加了 SQLite 持久化和查询能力。核心设计：
+1. traces 表用 UPSERT + MIN/MAX 自动维护聚合信息，无需单独创建 trace
+2. spans 表核心字段建索引（trace_id、parent_span_id、name、kind、start），嵌套结构存 JSON 列
+3. Repository 封装所有 SQL，未来 Timeline API 直接调用 Repository
+4. backend 默认 "jsonl" 保持向后兼容，用户改配置即可切换到 sqlite
+5. 零新依赖：仅用 Python 标准库 sqlite3 + asyncio.Lock
+
+**Notes**: 81/81 测试通过（50 Phase 1 + 15 Phase 2 + 16 agent 回归）。traces 表 end_time_ns 用 MAX 聚合避免被后续 span 覆写。
+
+---
+
 ## [2026-05-31 16:30] Agent Observability Tracing 实现及测试
 
 **Type**: feat
