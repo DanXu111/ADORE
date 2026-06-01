@@ -54,7 +54,8 @@
       "label": "Bahasa",
       "ariaLabel": "Ganti bahasa"
     },
-    "apps": "Aplikasi"
+    "apps": "Aplikasi",
+    "observability": "Observability"
   },
   "settings": {
     "backToChat": "Kembali ke obrolan",

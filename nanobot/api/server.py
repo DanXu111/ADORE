@@ -402,6 +402,7 @@ def create_app(
 
     if trace_repo is not None:
         from nanobot.api.traces import register_trace_routes
-        register_trace_routes(app, trace_repo)
+        from nanobot.tracing.trace_service import TraceService
+        register_trace_routes(app, TraceService(trace_repo))
 
     return app

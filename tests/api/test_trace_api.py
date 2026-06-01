@@ -51,8 +51,9 @@ def app(mock_repo):
     mock_agent.close_mcp = AsyncMock()
 
     from nanobot.api.traces import register_trace_routes
+    from nanobot.tracing.trace_service import TraceService
     aiohttp_app = create_app(mock_agent, model_name="test-model")
-    register_trace_routes(aiohttp_app, mock_repo)
+    register_trace_routes(aiohttp_app, TraceService(mock_repo))
     return aiohttp_app
 
 

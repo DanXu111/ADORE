@@ -435,3 +435,48 @@ export async function updateImageGenerationSettings(
     token,
   );
 }
+
+// ── Observability / Trace API ──────────────────────────────────────────────
+
+import type {
+  TimelinePayload,
+  TraceListResponse,
+  TraceTree,
+} from "./types";
+
+export async function fetchTraces(
+  token: string,
+  limit = 100,
+  offset = 0,
+  base = "",
+): Promise<TraceListResponse> {
+  const query = new URLSearchParams();
+  query.set("limit", String(limit));
+  query.set("offset", String(offset));
+  return request<TraceListResponse>(
+    `${base}/api/traces?${query}`,
+    token,
+  );
+}
+
+export async function fetchTrace(
+  token: string,
+  traceId: string,
+  base = "",
+): Promise<TraceTree> {
+  return request<TraceTree>(
+    `${base}/api/traces/${encodeURIComponent(traceId)}`,
+    token,
+  );
+}
+
+export async function fetchTimeline(
+  token: string,
+  traceId: string,
+  base = "",
+): Promise<TimelinePayload> {
+  return request<TimelinePayload>(
+    `${base}/api/traces/${encodeURIComponent(traceId)}/timeline`,
+    token,
+  );
+}

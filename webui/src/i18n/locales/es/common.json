@@ -54,7 +54,8 @@
       "label": "Idioma",
       "ariaLabel": "Cambiar idioma"
     },
-    "apps": "Apps"
+    "apps": "Apps",
+    "observability": "Observability"
   },
   "settings": {
     "backToChat": "Volver al chat",

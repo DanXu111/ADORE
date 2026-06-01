@@ -6,6 +6,7 @@ import { RenameChatDialog } from "@/components/RenameChatDialog";
 import { Sidebar } from "@/components/Sidebar";
 import { SessionSearchDialog } from "@/components/SessionSearchDialog";
 import { SettingsView, type SettingsSectionKey } from "@/components/settings/SettingsView";
+import ObservabilityView from "@/features/observability/ObservabilityView";
 import { ThreadShell } from "@/components/thread/ThreadShell";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 
@@ -60,7 +61,7 @@ const SIDEBAR_WIDTH = 272;
 const SIDEBAR_RAIL_WIDTH = 56;
 const TOKEN_REFRESH_MARGIN_MS = 30_000;
 const TOKEN_REFRESH_MIN_DELAY_MS = 5_000;
-type ShellView = "chat" | "settings" | "apps";
+type ShellView = "chat" | "settings" | "apps" | "observability";
 
 function bootstrapTokenExpiresAt(expiresInSeconds: number): number {
   return Date.now() + Math.max(0, expiresInSeconds) * 1000;
@@ -888,6 +889,12 @@ function Shell({
     setMobileSidebarOpen(false);
   }, []);
 
+  const onOpenObservability = useCallback(() => {
+    setSessionSearchOpen(false);
+    setView("observability");
+    setMobileSidebarOpen(false);
+  }, []);
+
   const onBackToChat = useCallback(() => {
     setView("chat");
     setMobileSidebarOpen(false);
@@ -1037,8 +1044,9 @@ function Shell({
     onNewChatInProject,
     onOpenSettings,
     onOpenApps,
+    onOpenObservability,
     onOpenSearch: onOpenSessionSearch,
-    activeUtility: view === "apps" ? "apps" as const : null,
+    activeUtility: (view === "apps" ? "apps" : view === "observability" ? "observability" : null) as "apps" | "observability" | null,
     onToggleArchived,
     pinnedKeys: sidebarState.pinned_keys,
     archivedKeys: sidebarState.archived_keys,
@@ -1171,7 +1179,12 @@ function Shell({
                 settingsSnapshot={settingsSnapshot}
               />
             </div>
-            {view !== "chat" && (
+            {view === "observability" && (
+              <div className="absolute inset-0 flex flex-col">
+                <ObservabilityView onBackToChat={onBackToChat} />
+              </div>
+            )}
+            {view !== "chat" && view !== "observability" && (
               <div className="absolute inset-0 flex flex-col">
                 <SettingsView
                   theme={theme}

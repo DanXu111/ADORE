@@ -485,6 +485,7 @@ class WebSocketChannel(BaseChannel):
         runtime_model_name: Callable[[], str | None] | None = None,
         runtime_surface: str = "browser",
         runtime_capabilities_overrides: dict[str, Any] | None = None,
+        trace_service: Any = None,
     ):
         if isinstance(config, dict):
             config = WebSocketConfig.model_validate(config)
@@ -541,6 +542,7 @@ class WebSocketChannel(BaseChannel):
         # file, nothing else. The secret regenerates on restart so links
         # become self-expiring (callers just refresh the session list).
         self._media_secret: bytes = secrets.token_bytes(32)
+        self._trace_service = trace_service
 
     # -- Subscription bookkeeping -------------------------------------------
 
@@ -716,6 +718,9 @@ class WebSocketChannel(BaseChannel):
         got: str,
     ) -> Any | None:
         """Route REST-ish WebUI requests served beside the WebSocket endpoint."""
+        response = await self._dispatch_trace_api_route(request, got)
+        if response is not None:
+            return response
         response = await self._dispatch_settings_api_route(request, got)
         if response is not None:
             return response
@@ -749,6 +754,36 @@ class WebSocketChannel(BaseChannel):
         if got == "/api/webui/sidebar-state/update":
             return self._handle_webui_sidebar_state_update(request)
 
+        return None
+
+    async def _dispatch_trace_api_route(
+        self,
+        request: WsRequest,
+        got: str,
+    ) -> Response | None:
+        if self._trace_service is None:
+            return None
+        # /api/traces/{trace_id}/timeline (must be before /api/traces/{trace_id})
+        m = re.match(r"^/api/traces/([^/]+)/timeline$", got)
+        if m:
+            timeline = await self._trace_service.get_timeline(m.group(1))
+            if timeline is None:
+                return _http_json_response({"error": "not found"}, status=404)
+            return _http_json_response(timeline)
+        # /api/traces/{trace_id}
+        m = re.match(r"^/api/traces/([^/]+)$", got)
+        if m:
+            tree = await self._trace_service.get_trace(m.group(1))
+            if tree is None:
+                return _http_json_response({"error": "not found"}, status=404)
+            return _http_json_response(tree)
+        # /api/traces
+        if got == "/api/traces":
+            _, query = _parse_request_path(request.path)
+            limit = max(1, min(1000, int(_query_first(query, "limit") or 100)))
+            offset = max(0, int(_query_first(query, "offset") or 0))
+            result = await self._trace_service.list_traces(limit=limit, offset=offset)
+            return _http_json_response(result)
         return None
 
     async def _dispatch_settings_api_route(

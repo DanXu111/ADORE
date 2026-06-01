@@ -1090,6 +1090,15 @@ def _run_gateway(
             return stripped or None
         return None
 
+    # Create trace service for the observability API
+    trace_service = None
+    if agent.trace_store is not None:
+        from nanobot.tracing.sqlite_store import SqliteTraceStore
+        if isinstance(agent.trace_store, SqliteTraceStore):
+            from nanobot.tracing.repository import TraceRepository
+            from nanobot.tracing.trace_service import TraceService
+            trace_service = TraceService(TraceRepository(agent.trace_store))
+
     # Create channel manager (forwards SessionManager so the WebSocket channel
     # can serve the embedded webui's REST surface).
     channels = ChannelManager(
@@ -1100,6 +1109,7 @@ def _run_gateway(
         webui_static_dist=webui_static_dist,
         webui_runtime_surface=webui_runtime_surface,
         webui_runtime_capabilities=webui_runtime_capabilities,
+        trace_service=trace_service,
     )
 
     def _pick_heartbeat_target() -> tuple[str, str]:

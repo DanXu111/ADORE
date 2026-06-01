@@ -54,7 +54,8 @@
       "label": "语言",
       "ariaLabel": "切换语言"
     },
-    "apps": "应用"
+    "apps": "应用",
+    "observability": "可观测性"
   },
   "settings": {
     "backToChat": "返回对话",

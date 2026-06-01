@@ -4,39 +4,35 @@ from __future__ import annotations
 
 from aiohttp import web
 
-from nanobot.tracing.repository import TraceRepository
-from nanobot.tracing.timeline import TimelineBuilder
+from nanobot.tracing.trace_service import TraceService
 
 
 async def handle_list_traces(request: web.Request) -> web.Response:
-    repo: TraceRepository = request.app["trace_repo"]
+    service: TraceService = request.app["trace_service"]
     limit = max(1, min(1000, int(request.query.get("limit", 100))))
     offset = max(0, int(request.query.get("offset", 0)))
-    total = await repo.count_traces()
-    items = await repo.list_recent_traces(limit=limit, offset=offset)
-    return web.json_response({"total": total, "items": items})
+    result = await service.list_traces(limit=limit, offset=offset)
+    return web.json_response(result)
 
 
 async def handle_get_trace(request: web.Request) -> web.Response:
-    repo: TraceRepository = request.app["trace_repo"]
-    tree = await repo.get_trace_tree(request.match_info["trace_id"])
+    service: TraceService = request.app["trace_service"]
+    tree = await service.get_trace(request.match_info["trace_id"])
     if tree is None:
         return web.json_response({"error": "not found"}, status=404)
     return web.json_response(tree)
 
 
 async def handle_get_trace_timeline(request: web.Request) -> web.Response:
-    repo: TraceRepository = request.app["trace_repo"]
-    tree = await repo.get_trace_tree(request.match_info["trace_id"])
-    if tree is None:
+    service: TraceService = request.app["trace_service"]
+    timeline = await service.get_timeline(request.match_info["trace_id"])
+    if timeline is None:
         return web.json_response({"error": "not found"}, status=404)
-    builder: TimelineBuilder = request.app["timeline_builder"]
-    return web.json_response(builder.build(tree))
+    return web.json_response(timeline)
 
 
-def register_trace_routes(app: web.Application, repo: TraceRepository) -> None:
-    app["trace_repo"] = repo
-    app["timeline_builder"] = TimelineBuilder()
+def register_trace_routes(app: web.Application, service: TraceService) -> None:
+    app["trace_service"] = service
     app.router.add_get("/api/traces", handle_list_traces)
     app.router.add_get("/api/traces/{trace_id}", handle_get_trace)
     app.router.add_get("/api/traces/{trace_id}/timeline", handle_get_trace_timeline)

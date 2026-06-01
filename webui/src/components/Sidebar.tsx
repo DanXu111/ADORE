@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import {
+  Activity,
   Archive,
   Menu,
   Search,
@@ -34,8 +35,9 @@ interface SidebarProps {
   onNewChatInProject: (projectPath: string, projectName: string) => void;
   onOpenSettings: () => void;
   onOpenApps: () => void;
+  onOpenObservability: () => void;
   onOpenSearch: () => void;
-  activeUtility?: "apps" | null;
+  activeUtility?: "apps" | "observability" | null;
   onToggleArchived: () => void;
   onCollapse: () => void;
   onExpand?: () => void;
@@ -136,6 +138,13 @@ export function Sidebar(props: SidebarProps) {
           onClick={props.onOpenApps}
           active={props.activeUtility === "apps"}
           icon={<Blocks className="h-4 w-4" />}
+        />
+        <SidebarActionButton
+          collapsed={collapsed}
+          label={t("sidebar.observability")}
+          onClick={props.onOpenObservability}
+          active={props.activeUtility === "observability"}
+          icon={<Activity className="h-4 w-4" />}
         />
         {props.archivedCount ? (
           <SidebarActionButton

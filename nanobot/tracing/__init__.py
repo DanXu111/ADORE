@@ -10,6 +10,7 @@ from nanobot.tracing.repository import TraceRepository
 from nanobot.tracing.sqlite_store import SqliteTraceStore
 from nanobot.tracing.store import JsonlTraceStore, TraceStore
 from nanobot.tracing.timeline import TimelineBuilder
+from nanobot.tracing.trace_service import TraceService
 
 __all__ = [
     "JsonlTraceStore",

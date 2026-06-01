@@ -735,6 +735,85 @@ export interface WebuiThreadPersistedPayload {
   workspace_scope?: WorkspaceScopePayload;
 }
 
+export interface TraceListItem {
+  trace_id: string;
+  session_key: string;
+  channel: string;
+  start_time_ns: number;
+  span_count: number;
+  duration_ms: number;
+  status: string;
+}
+
+export interface TraceListResponse {
+  total: number;
+  items: TraceListItem[];
+}
+
+export interface SpanStatus {
+  code: number;
+  description: string;
+}
+
+export interface TraceSpan {
+  span_id: string;
+  trace_id: string;
+  parent_span_id: string | null;
+  name: string;
+  kind: string;
+  start_time_ns: number;
+  end_time_ns: number;
+  duration_ms: number;
+  status: SpanStatus;
+  attributes: Record<string, unknown>;
+  events: unknown[];
+  links: unknown[];
+  resource: Record<string, unknown>;
+}
+
+export interface TraceTree {
+  trace: {
+    trace_id: string;
+    session_key: string;
+    channel: string;
+    start_time_ns: number;
+    end_time_ns: number;
+    status_code: number;
+    status_desc: string;
+    span_count: number;
+  };
+  spans: TraceSpan[];
+}
+
+export interface TimelineSummary {
+  llm_time_ms: number;
+  tool_time_ms: number;
+  memory_time_ms: number;
+  overhead_ms: number;
+  llm_calls: number;
+  tool_calls: number;
+  memory_calls: number;
+  error_count: number;
+  total_tokens: number;
+}
+
+export interface TimelineTrack {
+  span_id: string;
+  parent_span_id: string | null;
+  depth: number;
+  name: string;
+  start_offset_ms: number;
+  duration_ms: number;
+  status: string;
+}
+
+export interface TimelinePayload {
+  trace_id: string;
+  total_duration_ms: number;
+  summary: TimelineSummary;
+  tracks: TimelineTrack[];
+}
+
 export type Outbound =
   | { type: "new_chat"; workspace_scope?: WorkspaceScopePayload }
   | { type: "attach"; chat_id: string }

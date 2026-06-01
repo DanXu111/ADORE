@@ -54,7 +54,8 @@
       "label": "言語",
       "ariaLabel": "言語を変更"
     },
-    "apps": "アプリ"
+    "apps": "アプリ",
+    "observability": "Observability"
   },
   "settings": {
     "backToChat": "チャットに戻る",
