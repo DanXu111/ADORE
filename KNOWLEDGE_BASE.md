@@ -4,6 +4,31 @@ This document records every change made to this project, including the reasoning
 
 ---
 
+## [2026-06-01] Phase 3: Phoenix-style Timeline API
+
+**Type**: feat
+**Files changed**:
+- `nanobot/tracing/timeline.py` — 新增 TimelineBuilder（depth track、summary 聚合、tracks 展平）
+- `nanobot/api/traces.py` — 新增 3 个 aiohttp handler + register_trace_routes()
+- `nanobot/api/server.py` — create_app() 新增可选 trace_repo 参数
+- `nanobot/cli/commands.py` — serve 命令中创建 TraceRepository 传入 create_app
+- `nanobot/agent/loop.py` — 新增 trace_store 属性暴露内部 store
+- `nanobot/tracing/sqlite_store.py` — 新增 count_traces() 方法
+- `nanobot/tracing/repository.py` — 新增 count_traces()，list_recent_traces 新增 duration_ms
+- `tests/tracing/test_timeline_builder.py` — 10 个测试
+- `tests/api/test_trace_api.py` — 6 个测试
+
+**Why**: 在 Phase 1/2 基础上构建查询 API，将 trace 数据暴露为 HTTP 接口。核心设计：
+1. TimelineBuilder 纯数据转换，输入 trace tree，输出 Phoenix-style flat timeline
+2. depth 通过 parent_span_id 递归计算，overhead_ms clamp 到 0 处理 span 重叠
+3. 项目使用 aiohttp 而非 FastAPI，handler 通过 request.app["trace_repo"] 获取依赖
+4. serve 命令仅在 backend=sqlite 时创建 TraceRepository 并注册路由
+5. 零修改 TraceHook、Collector、Span Schema、SQLite Schema
+
+**Notes**: 91/91 测试通过（65 Phase 1/2 + 16 new + 10 agent 回归）。Timeline API 仅对 SQLite backend 可用。
+
+---
+
 ## [2026-05-31 17:15] SQLite Trace Store + Repository 查询层
 
 **Type**: feat
