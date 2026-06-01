@@ -4,6 +4,40 @@ This document records every change made to this project, including the reasoning
 
 ---
 
+## [2026-06-01] Phase 4: React Observability Dashboard + Gateway Trace Dispatch
+
+**Type**: feat
+**Files changed**:
+- `nanobot/tracing/trace_service.py` — 新增 framework-agnostic TraceService，包装 Repository + TimelineBuilder
+- `nanobot/api/traces.py` — 重构 handlers，改用 TraceService 实例
+- `nanobot/api/server.py` — create_app 中创建 TraceService 传入 register_trace_routes
+- `nanobot/channels/websocket.py` — 新增 _dispatch_trace_api_route()，gateway 支持 /api/traces
+- `nanobot/channels/manager.py` — 新增 trace_service 参数，注入 WebSocketChannel
+- `nanobot/cli/commands.py` — _run_gateway() 中创建 TraceService 传入 ChannelManager
+- `nanobot/tracing/__init__.py` — 导出 TraceService
+- `webui/src/lib/api.ts` — 新增 fetchTraces、fetchTrace、fetchTimeline
+- `webui/src/lib/types.ts` — 新增 TraceListItem、TraceTree、TimelinePayload 等类型
+- `webui/src/features/observability/` — 6 个组件 + 3 个 hooks（纯 div Timeline，无图表库）
+- `webui/src/App.tsx` — ShellView 扩展 observability 视图
+- `webui/src/components/Sidebar.tsx` — 新增 Observability 导航按钮
+- `webui/src/i18n/locales/*/common.json` — 9 个 locale 新增 sidebar.observability key
+- `tests/tracing/test_trace_service.py` — 6 个测试
+- `tests/api/test_trace_api.py` — 更新 fixture 使用 TraceService 包装
+- `webui/src/tests/ObservabilityView.test.tsx` — 3 个测试
+- `webui/src/tests/TraceList.test.tsx` — 5 个测试
+- `webui/src/tests/Timeline.test.tsx` — 6 个测试
+
+**Why**: Phase 3 的 trace API 仅在 `nanobot serve`（独立 aiohttp server）可用，WebUI 通过 `nanobot gateway` 访问时会返回 404。Gateway 使用完全不同的 HTTP dispatch 机制（WsRequest → Response），必须单独处理。解决方案：
+1. 抽取 TraceService 去框架依赖，aiohttp handler 和 gateway dispatch 共享同一查询逻辑
+2. Gateway dispatch 使用 regex 路由匹配（/api/traces、/api/traces/{id}、/api/traces/{id}/timeline）
+3. 仅在 agent 使用 SQLite trace store 时注册路由，JSONL backend 不启用
+4. Timeline 使用纯 CSS 计算 left/width 百分比，无重型图表库
+5. useTraces hook 每 5 秒自动刷新，支持 cancelled pattern 避免竞态
+
+**Notes**: 87 后端测试 + 308 前端测试全部通过。零修改 TraceHook、Collector、Span Schema、SQLite Schema、Repository、TimelineBuilder。Gateway trace 路由仅在 `backend=sqlite` 时工作。
+
+---
+
 ## [2026-06-01] Phase 3: Phoenix-style Timeline API
 
 **Type**: feat
