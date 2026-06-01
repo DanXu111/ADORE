@@ -401,8 +401,14 @@ def create_app(
     app.router.add_get("/health", handle_health)
 
     if trace_repo is not None:
+        from nanobot.api.metrics import register_metrics_routes
         from nanobot.api.traces import register_trace_routes
+        from nanobot.tracing.metrics_engine import MetricsEngine
+        from nanobot.tracing.metrics_repository import MetricsRepository
         from nanobot.tracing.trace_service import TraceService
-        register_trace_routes(app, TraceService(trace_repo))
+        service = TraceService(trace_repo)
+        service.metrics_engine = MetricsEngine(MetricsRepository(trace_repo._store))
+        register_trace_routes(app, service)
+        register_metrics_routes(app)
 
     return app

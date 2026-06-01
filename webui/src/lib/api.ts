@@ -480,3 +480,102 @@ export async function fetchTimeline(
     token,
   );
 }
+
+// ── Metrics API ────────────────────────────────────────────────────────────
+
+import type {
+  GlobalMetrics,
+  ModelMetric,
+  SessionMetric,
+  ToolMetric,
+  TrendBucket,
+} from "./types";
+
+export async function fetchGlobalMetrics(
+  token: string,
+  timeRange = "all",
+  base = "",
+): Promise<GlobalMetrics> {
+  const query = new URLSearchParams();
+  query.set("time_range", timeRange);
+  return request<GlobalMetrics>(
+    `${base}/api/metrics?${query}`,
+    token,
+  );
+}
+
+export async function fetchToolMetrics(
+  token: string,
+  timeRange = "all",
+  base = "",
+): Promise<ToolMetric[]> {
+  const query = new URLSearchParams();
+  query.set("time_range", timeRange);
+  return request<ToolMetric[]>(
+    `${base}/api/metrics/tools?${query}`,
+    token,
+  );
+}
+
+export async function fetchModelMetrics(
+  token: string,
+  timeRange = "all",
+  base = "",
+): Promise<ModelMetric[]> {
+  const query = new URLSearchParams();
+  query.set("time_range", timeRange);
+  return request<ModelMetric[]>(
+    `${base}/api/metrics/models?${query}`,
+    token,
+  );
+}
+
+export async function fetchSessionMetrics(
+  token: string,
+  sessionKey: string,
+  base = "",
+): Promise<SessionMetric> {
+  return request<SessionMetric>(
+    `${base}/api/metrics/sessions/${encodeURIComponent(sessionKey)}`,
+    token,
+  );
+}
+
+export async function fetchLatencyTrend(
+  token: string,
+  timeRange = "24h",
+  base = "",
+): Promise<TrendBucket[]> {
+  const query = new URLSearchParams();
+  query.set("time_range", timeRange);
+  return request<TrendBucket[]>(
+    `${base}/api/metrics/trends/latency?${query}`,
+    token,
+  );
+}
+
+export async function fetchTokenTrend(
+  token: string,
+  timeRange = "24h",
+  base = "",
+): Promise<TrendBucket[]> {
+  const query = new URLSearchParams();
+  query.set("time_range", timeRange);
+  return request<TrendBucket[]>(
+    `${base}/api/metrics/trends/tokens?${query}`,
+    token,
+  );
+}
+
+export async function fetchSuccessRateTrend(
+  token: string,
+  timeRange = "24h",
+  base = "",
+): Promise<TrendBucket[]> {
+  const query = new URLSearchParams();
+  query.set("time_range", timeRange);
+  return request<TrendBucket[]>(
+    `${base}/api/metrics/trends/success-rate?${query}`,
+    token,
+  );
+}

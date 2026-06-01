@@ -1095,9 +1095,13 @@ def _run_gateway(
     if agent.trace_store is not None:
         from nanobot.tracing.sqlite_store import SqliteTraceStore
         if isinstance(agent.trace_store, SqliteTraceStore):
+            from nanobot.tracing.metrics_engine import MetricsEngine
+            from nanobot.tracing.metrics_repository import MetricsRepository
             from nanobot.tracing.repository import TraceRepository
             from nanobot.tracing.trace_service import TraceService
-            trace_service = TraceService(TraceRepository(agent.trace_store))
+            repo = TraceRepository(agent.trace_store)
+            trace_service = TraceService(repo)
+            trace_service.metrics_engine = MetricsEngine(MetricsRepository(agent.trace_store))
 
     # Create channel manager (forwards SessionManager so the WebSocket channel
     # can serve the embedded webui's REST surface).

@@ -721,6 +721,9 @@ class WebSocketChannel(BaseChannel):
         response = await self._dispatch_trace_api_route(request, got)
         if response is not None:
             return response
+        response = await self._dispatch_metrics_api_route(request, got)
+        if response is not None:
+            return response
         response = await self._dispatch_settings_api_route(request, got)
         if response is not None:
             return response
@@ -783,6 +786,51 @@ class WebSocketChannel(BaseChannel):
             limit = max(1, min(1000, int(_query_first(query, "limit") or 100)))
             offset = max(0, int(_query_first(query, "offset") or 0))
             result = await self._trace_service.list_traces(limit=limit, offset=offset)
+            return _http_json_response(result)
+        return None
+
+    async def _dispatch_metrics_api_route(
+        self,
+        request: WsRequest,
+        got: str,
+    ) -> Response | None:
+        if self._trace_service is None or self._trace_service.metrics_engine is None:
+            return None
+        engine = self._trace_service.metrics_engine
+        _, query = _parse_request_path(request.path)
+        time_range = _query_first(query, "time_range") or "all"
+
+        # /api/metrics/sessions/{session_key} (before generic /api/metrics)
+        m = re.match(r"^/api/metrics/sessions/([^/]+)$", got)
+        if m:
+            result = await engine.get_session_metrics(m.group(1))
+            if result is None:
+                return _http_json_response({"error": "not found"}, status=404)
+            return _http_json_response(result)
+        # /api/metrics/trends/{type}
+        m = re.match(r"^/api/metrics/trends/([^/]+)$", got)
+        if m:
+            tr = time_range if time_range != "all" else "24h"
+            if m.group(1) == "latency":
+                result = await engine.get_latency_trend(tr)
+            elif m.group(1) == "tokens":
+                result = await engine.get_token_trend(tr)
+            elif m.group(1) == "success-rate":
+                result = await engine.get_success_rate_trend(tr)
+            else:
+                return _http_json_response({"error": "unknown trend type"}, status=404)
+            return _http_json_response(result)
+        # /api/metrics/tools
+        if got == "/api/metrics/tools":
+            result = await engine.get_tool_metrics(time_range)
+            return _http_json_response(result)
+        # /api/metrics/models
+        if got == "/api/metrics/models":
+            result = await engine.get_model_metrics(time_range)
+            return _http_json_response(result)
+        # /api/metrics (last)
+        if got == "/api/metrics":
+            result = await engine.get_global_metrics(time_range)
             return _http_json_response(result)
         return None
 

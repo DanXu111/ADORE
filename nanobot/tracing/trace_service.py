@@ -15,6 +15,7 @@ class TraceService:
     def __init__(self, repo: TraceRepository) -> None:
         self._repo = repo
         self._builder = TimelineBuilder()
+        self.metrics_engine = None  # set by caller when store is available
 
     async def list_traces(self, limit: int = 100, offset: int = 0) -> dict:
         total = await self._repo.count_traces()

@@ -5,6 +5,8 @@ from nanobot.tracing.context import capture as capture_trace_context
 from nanobot.tracing.context import reset_context, set_context, set_current
 from nanobot.tracing.factory import create_store
 from nanobot.tracing.metrics import MetricsAccumulator
+from nanobot.tracing.metrics_engine import MetricsEngine
+from nanobot.tracing.metrics_repository import MetricsRepository
 from nanobot.tracing.models import Span, SpanEvent, SpanKind, SpanLink, SpanStatus
 from nanobot.tracing.repository import TraceRepository
 from nanobot.tracing.sqlite_store import SqliteTraceStore
@@ -15,6 +17,8 @@ from nanobot.tracing.trace_service import TraceService
 __all__ = [
     "JsonlTraceStore",
     "MetricsAccumulator",
+    "MetricsEngine",
+    "MetricsRepository",
     "Span",
     "SpanEvent",
     "SpanKind",

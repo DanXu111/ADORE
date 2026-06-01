@@ -814,6 +814,66 @@ export interface TimelinePayload {
   tracks: TimelineTrack[];
 }
 
+// ── Metrics ─────────────────────────────────────────────────────────────────
+
+export interface GlobalMetrics {
+  trace_count: number;
+  span_count: number;
+  tool_calls: number;
+  tool_success: number;
+  tool_failure: number;
+  tool_success_rate: number;
+  tool_failure_rate: number;
+  llm_calls: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  total_tokens: number;
+  error_count: number;
+  avg_latency_ms: number;
+  p50_latency_ms: number;
+  p95_latency_ms: number;
+}
+
+export interface ToolMetric {
+  tool_name: string;
+  calls: number;
+  success: number;
+  failure: number;
+  success_rate: number;
+  avg_latency_ms: number;
+  p95_latency_ms: number;
+}
+
+export interface ModelMetric {
+  provider: string;
+  model: string;
+  calls: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  total_tokens: number;
+  avg_latency_ms: number;
+}
+
+export interface SessionMetric {
+  session_key: string;
+  trace_count: number;
+  tool_calls: number;
+  llm_calls: number;
+  token_usage: number;
+}
+
+export interface TrendBucket {
+  bucket_ts: number;
+  value?: number;
+  total?: number;
+  success?: number;
+  failure?: number;
+  success_rate?: number;
+  count?: number;
+  avg_latency_ms?: number;
+  total_tokens?: number;
+}
+
 export type Outbound =
   | { type: "new_chat"; workspace_scope?: WorkspaceScopePayload }
   | { type: "attach"; chat_id: string }
