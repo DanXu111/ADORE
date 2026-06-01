@@ -9,6 +9,7 @@ from nanobot.tracing.models import Span, SpanEvent, SpanKind, SpanLink, SpanStat
 from nanobot.tracing.repository import TraceRepository
 from nanobot.tracing.sqlite_store import SqliteTraceStore
 from nanobot.tracing.store import JsonlTraceStore, TraceStore
+from nanobot.tracing.timeline import TimelineBuilder
 
 __all__ = [
     "JsonlTraceStore",
@@ -19,6 +20,7 @@ __all__ = [
     "SpanLink",
     "SpanStatus",
     "SqliteTraceStore",
+    "TimelineBuilder",
     "TraceCollector",
     "TraceHook",
     "TraceRepository",

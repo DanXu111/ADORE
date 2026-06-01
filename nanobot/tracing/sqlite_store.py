@@ -156,6 +156,11 @@ class SqliteTraceStore:
             ).fetchall()
         return [self._row_to_dict(r) for r in rows]
 
+    async def count_traces(self) -> int:
+        async with self._lock:
+            row = self._conn.execute("SELECT COUNT(*) FROM traces").fetchone()
+        return row[0]
+
     async def list_traces(self, limit: int = 100, offset: int = 0) -> list[dict]:
         async with self._lock:
             rows = self._conn.execute(

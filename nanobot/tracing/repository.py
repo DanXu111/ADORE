@@ -63,10 +63,16 @@ class TraceRepository:
                 "channel": r["channel"],
                 "start_time_ns": r["start_time_ns"],
                 "span_count": r["span_count"],
+                "duration_ms": (r["end_time_ns"] - r["start_time_ns"]) // 1_000_000
+                if r["end_time_ns"] and r["start_time_ns"]
+                else 0,
                 "status": "ok" if r["status_code"] == 1 else "error" if r["status_code"] == 2 else "unset",
             }
             for r in rows
         ]
+
+    async def count_traces(self) -> int:
+        return await self._store.count_traces()
 
     async def search_traces(
         self,

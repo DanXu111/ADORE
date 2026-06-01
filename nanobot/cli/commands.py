@@ -675,7 +675,14 @@ def serve(
         )
     console.print()
 
-    api_app = create_app(agent_loop, model_name=model_name, request_timeout=timeout)
+    trace_repo = None
+    if agent_loop.trace_store is not None:
+        from nanobot.tracing.sqlite_store import SqliteTraceStore
+        if isinstance(agent_loop.trace_store, SqliteTraceStore):
+            from nanobot.tracing.repository import TraceRepository
+            trace_repo = TraceRepository(agent_loop.trace_store)
+
+    api_app = create_app(agent_loop, model_name=model_name, request_timeout=timeout, trace_repo=trace_repo)
 
     async def on_startup(_app):
         await agent_loop._connect_mcp()

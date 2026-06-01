@@ -378,7 +378,10 @@ async def handle_health(request: web.Request) -> web.Response:
 
 
 def create_app(
-    agent_loop, model_name: str = "nanobot", request_timeout: float = 120.0
+    agent_loop,
+    model_name: str = "nanobot",
+    request_timeout: float = 120.0,
+    trace_repo=None,
 ) -> web.Application:
     """Create the aiohttp application.
 
@@ -396,4 +399,9 @@ def create_app(
     app.router.add_post("/v1/chat/completions", handle_chat_completions)
     app.router.add_get("/v1/models", handle_models)
     app.router.add_get("/health", handle_health)
+
+    if trace_repo is not None:
+        from nanobot.api.traces import register_trace_routes
+        register_trace_routes(app, trace_repo)
+
     return app

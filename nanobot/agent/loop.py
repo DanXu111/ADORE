@@ -455,6 +455,11 @@ class AgentLoop:
     def model_preset(self, name: str | None) -> None:
         self.set_model_preset(name)
 
+    @property
+    def trace_store(self):
+        """The trace store, if observability is enabled. None otherwise."""
+        return self._trace_store
+
     def _build_model_preset_snapshot(self, name: str) -> ProviderSnapshot:
         return preset_helpers.build_runtime_preset_snapshot(
             name=name,
