@@ -4,6 +4,38 @@ This document records every change made to this project, including the reasoning
 
 ---
 
+## [2026-06-01] Phase 5: Metrics Engine + API + Dashboard
+
+**Type**: feat
+**Files changed**:
+- `nanobot/tracing/metrics_repository.py` — SQL aggregation layer (global/tool/model/session/trend queries from spans table)
+- `nanobot/tracing/metrics_engine.py` — business logic (P50/P95 percentile calc, success_rate, time_range resolution)
+- `nanobot/tracing/trace_service.py` — added `metrics_engine` attribute
+- `nanobot/api/metrics.py` — 7 aiohttp handlers + route registration for /api/metrics/*
+- `nanobot/api/server.py` — wired MetricsEngine creation and route registration in create_app()
+- `nanobot/channels/websocket.py` — added _dispatch_metrics_api_route for gateway dispatch
+- `nanobot/cli/commands.py` — wired MetricsEngine in _run_gateway() startup
+- `nanobot/tracing/__init__.py` — exported MetricsEngine, MetricsRepository
+- `webui/src/lib/types.ts` — added GlobalMetrics, ToolMetric, ModelMetric, SessionMetric, TrendBucket types
+- `webui/src/lib/api.ts` — added 7 fetch functions (fetchGlobalMetrics, fetchToolMetrics, etc.)
+- `webui/src/features/observability/hooks/useMetrics.ts` — React hook with polling, time_range support
+- `webui/src/features/observability/MetricsView.tsx` — main container with time range selector
+- `webui/src/features/observability/OverviewCards.tsx` — 8 stat cards in 4-column grid
+- `webui/src/features/observability/ToolMetricsTable.tsx` — tool rankings table
+- `webui/src/features/observability/ModelMetricsTable.tsx` — model rankings table
+- `webui/src/features/observability/TrendChart.tsx` — pure CSS bar chart for trend data
+- `webui/src/features/observability/ObservabilityView.tsx` — added Traces|Metrics tab bar
+- `tests/tracing/test_metrics_repository.py` — 10 tests with real in-memory SQLite data
+- `tests/tracing/test_metrics_engine.py` — 14 tests (5 time range + 4 percentile + 7 engine methods)
+- `tests/api/test_metrics_api.py` — 9 tests with mocked MetricsEngine + aiohttp TestClient
+- `webui/src/tests/MetricsView.test.tsx` — 5 tests (time range buttons, overview cards, tables, click)
+
+**Why**: Phase 5 of the Agent Observability Platform. Metrics are computed from existing Span data with zero schema changes to TraceHook/Span/Collector. The layered architecture (Repository → Engine → API → Dashboard) mirrors Phase 3-4 patterns. Tool latencies are stored as sorted lists so percentiles can be calculated in Python without requiring SQL window functions.
+
+**Notes**: JSON keys with dots (e.g., `tool.name`, `llm.usage.prompt_tokens`) require bracket notation in SQLite json_extract: `$."tool.name"`. The ON CONFLICT clause in sqlite_store.py only updates start/end timestamps and status — not session_key — so tests must write parent spans (with resource) before child spans. P50/P95 calculation uses `int(len * pct / 100)` index which produces 1-indexed percentiles.
+
+---
+
 ## [2026-06-01] Phase 4: React Observability Dashboard + Gateway Trace Dispatch
 
 **Type**: feat
