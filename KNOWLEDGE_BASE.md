@@ -2,6 +2,14 @@
 
 This document records every change made to this project, including the reasoning and context behind each decision. It is maintained automatically — do not edit manually.
 
+## [2026-06-02] Rebrand README as ADORE
+
+**Type**: docs
+**Files changed**:
+- `README.md` — complete rewrite: rebranded as ADORE (Agent Data Operations, Retrieval & Observability Engine), documented full observability platform (trace collection, timeline, graph, metrics, memory trace, OTel export, WebUI dashboard), architecture diagram, project structure
+
+**Why**: Reposition the project around its observability capabilities while keeping the agent framework context.
+
 ---
 
 ## [2026-06-02] Phase 8: OpenTelemetry Integration with OTLP and Langfuse Exporters
