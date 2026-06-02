@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from nanobot.tracing.sqlite_store import SqliteTraceStore
 
 
@@ -283,6 +285,50 @@ class MetricsRepository:
             }
             for r in rows
         ]
+
+
+    async def get_memory_aggregation(self, since_ns: int | None = None) -> dict:
+        """Aggregate memory span metrics (retrieve, consolidate, dream)."""
+        params: list[Any] = []
+        time_filter = ""
+        if since_ns is not None:
+            time_filter = "AND start_time_ns >= ?"
+            params.append(since_ns)
+
+        async with self._store._lock:
+            conn = self._store._conn
+
+            row = conn.execute(f"""
+                SELECT
+                    COUNT(CASE WHEN name = 'memory.retrieve' THEN 1 END),
+                    COALESCE(SUM(CASE WHEN name = 'memory.retrieve'
+                        THEN CAST(json_extract(attributes_json, '$."memory.retrieved_count"') AS INTEGER)
+                        ELSE 0 END), 0),
+                    COALESCE(AVG(CASE WHEN name = 'memory.retrieve'
+                        THEN CAST(json_extract(attributes_json, '$."memory.retrieval_latency_ms"') AS REAL)
+                        ELSE NULL END), 0),
+                    COUNT(CASE WHEN name = 'memory.consolidate' THEN 1 END),
+                    COALESCE(SUM(CASE WHEN name = 'memory.consolidate'
+                        THEN CAST(json_extract(attributes_json, '$."memory.messages_archived"') AS INTEGER)
+                        ELSE 0 END), 0),
+                    COUNT(CASE WHEN name = 'memory.dream' THEN 1 END),
+                    COALESCE(SUM(CASE WHEN name = 'memory.dream'
+                        THEN CAST(json_extract(attributes_json, '$."dream.entries_processed"') AS INTEGER)
+                        ELSE 0 END), 0)
+                FROM spans
+                WHERE (name LIKE 'memory.%' OR name LIKE 'dream.%')
+                {time_filter}
+            """, params).fetchone()
+
+        return {
+            "retrieval_count": row[0] or 0,
+            "retrieved_messages": row[1] or 0,
+            "avg_retrieval_latency_ms": round(row[2] or 0.0, 1),
+            "consolidation_count": row[3] or 0,
+            "messages_archived": row[4] or 0,
+            "dream_runs": row[5] or 0,
+            "dream_entries_processed": row[6] or 0,
+        }
 
 
 def _p95(latencies: list[int]) -> float:

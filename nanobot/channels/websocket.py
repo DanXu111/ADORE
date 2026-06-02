@@ -828,6 +828,10 @@ class WebSocketChannel(BaseChannel):
         if got == "/api/metrics/models":
             result = await engine.get_model_metrics(time_range)
             return _http_json_response(result)
+        # /api/metrics/memory
+        if got == "/api/metrics/memory":
+            result = await engine.get_memory_metrics(time_range)
+            return _http_json_response(result)
         # /api/metrics (last)
         if got == "/api/metrics":
             result = await engine.get_global_metrics(time_range)

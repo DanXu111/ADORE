@@ -6,6 +6,7 @@ import asyncio
 import json
 import os
 import re
+import time
 import weakref
 from contextlib import suppress
 from datetime import datetime
@@ -560,6 +561,7 @@ class Consolidator:
         self,
         session: Session,
         replay_max_messages: int | None,
+        collector: Any = None,
     ) -> str | None:
         """Archive messages that would be hidden by the replay message window."""
         end_idx = self._replay_overflow_boundary(session, replay_max_messages)
@@ -574,7 +576,7 @@ class Consolidator:
             len(chunk),
             replay_max_messages,
         )
-        summary = await self.archive(chunk)
+        summary = await self.archive(chunk, collector=collector)
         session.last_consolidated = end_idx
         self.sessions.save(session)
         return summary
@@ -632,7 +634,9 @@ class Consolidator:
         except Exception:
             return truncate_text(text, budget * 4)
 
-    async def archive(self, messages: list[dict]) -> str | None:
+    async def archive(
+        self, messages: list[dict], *, collector: Any = None,
+    ) -> str | None:
         """Summarize messages via LLM and append to history.jsonl.
 
         Returns the summary text on success, None if nothing to archive.
@@ -642,6 +646,7 @@ class Consolidator:
         try:
             formatted = MemoryStore._format_messages(messages)
             formatted = self._truncate_to_token_budget(formatted)
+            t0 = time.time_ns() if collector else 0
             response = await self.provider.chat_with_retry(
                 model=self.model,
                 messages=[
@@ -657,6 +662,19 @@ class Consolidator:
                 tools=None,
                 tool_choice=None,
             )
+            if collector:
+                duration_ms = (time.time_ns() - t0) // 1_000_000
+                usage = {}
+                if response is not None:
+                    usage = getattr(response, 'usage', None) or {}
+                collector.write_child_span("llm.call", {
+                    "llm.provider": "consolidator",
+                    "llm.model": self.model,
+                    "llm.usage.prompt_tokens": usage.get("prompt_tokens", 0),
+                    "llm.usage.completion_tokens": usage.get("completion_tokens", 0),
+                    "llm.usage.total_tokens": usage.get("total_tokens", 0),
+                    "llm.duration_ms": duration_ms,
+                }, start_time_ns=t0, kind=2)  # CLIENT kind
             if response.finish_reason == "error":
                 raise RuntimeError(f"LLM returned error: {response.content}")
             summary = response.content or "[no summary]"
@@ -672,6 +690,7 @@ class Consolidator:
         session: Session,
         *,
         replay_max_messages: int | None = None,
+        collector: Any = None,
     ) -> None:
         """Loop: archive old messages until prompt fits within safe budget.
 
@@ -695,6 +714,7 @@ class Consolidator:
             last_summary = await self._consolidate_replay_overflow(
                 session,
                 replay_max_messages,
+                collector=collector,
             )
             try:
                 estimated, source = self.estimate_session_prompt_tokens(
@@ -747,7 +767,7 @@ class Consolidator:
                     source,
                     len(chunk),
                 )
-                summary = await self.archive(chunk)
+                summary = await self.archive(chunk, collector=collector)
                 # Advance the cursor either way: on success the chunk was
                 # summarized; on failure archive() already raw-archived it as
                 # a breadcrumb. Re-archiving the same chunk on the next call
@@ -883,6 +903,8 @@ class Dream:
         max_iterations: int = 10,
         max_tool_result_chars: int = 16_000,
         annotate_line_ages: bool = True,
+        *,
+        trace_store: Any = None,
     ):
         self.store = store
         self.provider = provider
@@ -890,10 +912,8 @@ class Dream:
         self.max_batch_size = max_batch_size
         self.max_iterations = max_iterations
         self.max_tool_result_chars = max_tool_result_chars
-        # Kill switch for the git-blame-based per-line age annotation in Phase 1.
-        # Default True keeps the #3212 behavior; set False to feed MEMORY.md raw
-        # (e.g. if a specific LLM reacts poorly to the `← Nd` suffix).
         self.annotate_line_ages = annotate_line_ages
+        self._trace_store = trace_store
         self._runner = AgentRunner(provider)
         self._tools = self._build_tools()
 
@@ -1016,6 +1036,21 @@ class Dream:
         if not entries:
             return False
 
+        collector: Any = None
+        dream_span_id: str | None = None
+        if self._trace_store is not None:
+            from nanobot.tracing.collector import TraceCollector
+            collector = TraceCollector(
+                store=self._trace_store,
+                session_key="dream",
+                channel="cron",
+                model=self.model,
+                provider_name=getattr(
+                    getattr(self.provider, 'meta', None), 'name', ''
+                ) or '',
+            )
+            collector.start_turn()
+
         batch = entries[: self.max_batch_size]
         logger.info(
             "Dream: processing {} entries (cursor {}→{}), batch={}",
@@ -1060,6 +1095,8 @@ class Dream:
             f"## Conversation History\n{history_text}\n\n{file_context}"
         )
 
+        analysis_span_id: str | None = None
+        t1 = time.time_ns()
         try:
             phase1_response = await self.provider.chat_with_retry(
                 model=self.model,
@@ -1078,9 +1115,21 @@ class Dream:
                 tool_choice=None,
             )
             analysis = phase1_response.content or ""
+            if collector:
+                usage = getattr(phase1_response, 'usage', None) or {}
+                collector.write_child_span("dream.analysis", {
+                    "dream.phase": "analysis",
+                    "dream.entries_processed": len(batch),
+                    "dream.analysis_chars": len(analysis),
+                    "llm.usage.prompt_tokens": usage.get("prompt_tokens", 0),
+                    "llm.usage.completion_tokens": usage.get("completion_tokens", 0),
+                    "memory.duration_ms": (time.time_ns() - t1) // 1_000_000,
+                }, start_time_ns=t1)
             logger.debug("Dream Phase 1 analysis ({} chars): {}", len(analysis), analysis[:500])
         except Exception:
             logger.exception("Dream Phase 1 failed")
+            if collector:
+                collector.finish_turn()
             return False
 
         # Phase 2: Delegate to AgentRunner with read_file / edit_file
@@ -1107,6 +1156,7 @@ class Dream:
             {"role": "user", "content": phase2_prompt},
         ]
 
+        t2 = time.time_ns()
         try:
             result = await self._runner.run(AgentRunSpec(
                 initial_messages=messages,
@@ -1116,6 +1166,14 @@ class Dream:
                 max_tool_result_chars=self.max_tool_result_chars,
                 fail_on_tool_error=False,
             ))
+            if collector:
+                tool_count = len(result.tool_events) if result.tool_events else 0
+                collector.write_child_span("dream.execution", {
+                    "dream.phase": "execution",
+                    "dream.stop_reason": result.stop_reason,
+                    "dream.tool_events": tool_count,
+                    "memory.duration_ms": (time.time_ns() - t2) // 1_000_000,
+                }, start_time_ns=t2)
             logger.debug(
                 "Dream Phase 2 complete: stop_reason={}, tool_events={}",
                 result.stop_reason, len(result.tool_events),
@@ -1149,6 +1207,9 @@ class Dream:
             )
 
         self.store.compact_history()
+
+        if collector:
+            collector.finish_turn(stop_reason="completed" if (result and result.stop_reason == "completed") else "error")
 
         # Git auto-commit (only when there are actual changes)
         if changelog and self.store.git.is_initialized():

@@ -347,6 +347,35 @@ class TraceCollector:
 
     # -- internal --------------------------------------------------------------
 
+    def write_child_span(
+        self,
+        name: str,
+        attributes: dict,
+        *,
+        parent_span_id: str | None = None,
+        start_time_ns: int | None = None,
+        end_time_ns: int | None = None,
+        kind: SpanKind = SpanKind.INTERNAL,
+    ) -> str:
+        now = time.time_ns()
+        parent_id = parent_span_id
+        if parent_id is None and self._turn_span is not None:
+            parent_id = self._turn_span.span_id
+        span = Span(
+            name=name,
+            kind=kind,
+            trace_id=self._trace_id,
+            span_id=self._next_span_id(),
+            parent_span_id=parent_id or None,
+            start_time_ns=start_time_ns or now,
+            end_time_ns=end_time_ns or now,
+            resource=self._base_resource(),
+            status=SpanStatus.ok(),
+            attributes=attributes,
+        )
+        self._write_span(span)
+        return span.span_id
+
     def _write_span(self, span: Span) -> None:
         import asyncio
         try:

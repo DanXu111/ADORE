@@ -15,6 +15,7 @@ def register_metrics_routes(app: web.Application) -> None:
     app.router.add_get("/api/metrics/trends/latency", handle_latency_trend)
     app.router.add_get("/api/metrics/trends/tokens", handle_token_trend)
     app.router.add_get("/api/metrics/trends/success-rate", handle_success_rate_trend)
+    app.router.add_get("/api/metrics/memory", handle_memory_metrics)
 
 
 def _get_engine(request: web.Request):
@@ -70,4 +71,11 @@ async def handle_success_rate_trend(request: web.Request) -> web.Response:
     engine = _get_engine(request)
     time_range = request.query.get("time_range", "24h")
     result = await engine.get_success_rate_trend(time_range)
+    return web.json_response(result)
+
+
+async def handle_memory_metrics(request: web.Request) -> web.Response:
+    engine = _get_engine(request)
+    time_range = request.query.get("time_range", "all")
+    result = await engine.get_memory_metrics(time_range)
     return web.json_response(result)

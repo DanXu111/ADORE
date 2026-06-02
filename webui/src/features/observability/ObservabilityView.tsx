@@ -3,16 +3,18 @@ import { useTraces } from "./hooks/useTraces";
 import TraceList from "./TraceList";
 import TraceDetail from "./TraceDetail";
 import MetricsView from "./MetricsView";
+import MemoryView from "./MemoryView";
 
 interface Props {
   onBackToChat: () => void;
 }
 
-type Tab = "traces" | "metrics";
+type Tab = "traces" | "metrics" | "memory";
 
 const TAB_OPTIONS: { key: Tab; label: string }[] = [
   { key: "traces", label: "Traces" },
   { key: "metrics", label: "Metrics" },
+  { key: "memory", label: "Memory" },
 ];
 
 export default function ObservabilityView({ onBackToChat }: Props) {
@@ -67,9 +69,13 @@ export default function ObservabilityView({ onBackToChat }: Props) {
             <TraceDetail traceId={selectedId} />
           </div>
         </div>
-      ) : (
+      ) : tab === "metrics" ? (
         <div className="flex-1 min-h-0 overflow-y-auto">
           <MetricsView />
+        </div>
+      ) : (
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          <MemoryView />
         </div>
       )}
     </div>

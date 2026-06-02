@@ -874,6 +874,16 @@ export interface TrendBucket {
   total_tokens?: number;
 }
 
+export interface MemoryMetrics {
+  retrieval_count: number;
+  retrieved_messages: number;
+  avg_retrieval_latency_ms: number;
+  consolidation_count: number;
+  messages_archived: number;
+  dream_runs: number;
+  dream_entries_processed: number;
+}
+
 export type Outbound =
   | { type: "new_chat"; workspace_scope?: WorkspaceScopePayload }
   | { type: "attach"; chat_id: string }

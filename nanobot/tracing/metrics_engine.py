@@ -74,6 +74,10 @@ class MetricsEngine:
             )
         return rows
 
+    async def get_memory_metrics(self, time_range: str = "all") -> dict:
+        since_ns = _resolve_time_range(time_range)
+        return await self._repo.get_memory_aggregation(since_ns)
+
 
 def _resolve_time_range(time_range: str) -> int | None:
     now_ns = time.time_ns()

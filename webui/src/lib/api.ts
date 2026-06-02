@@ -485,6 +485,7 @@ export async function fetchTimeline(
 
 import type {
   GlobalMetrics,
+  MemoryMetrics,
   ModelMetric,
   SessionMetric,
   ToolMetric,
@@ -576,6 +577,19 @@ export async function fetchSuccessRateTrend(
   query.set("time_range", timeRange);
   return request<TrendBucket[]>(
     `${base}/api/metrics/trends/success-rate?${query}`,
+    token,
+  );
+}
+
+export async function fetchMemoryMetrics(
+  token: string,
+  timeRange = "all",
+  base = "",
+): Promise<MemoryMetrics> {
+  const query = new URLSearchParams();
+  query.set("time_range", timeRange);
+  return request<MemoryMetrics>(
+    `${base}/api/metrics/memory?${query}`,
     token,
   );
 }

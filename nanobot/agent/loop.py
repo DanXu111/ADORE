@@ -124,6 +124,7 @@ class TurnContext:
     turn_latency_ms: int | None = None
 
     trace: list[StateTraceEntry] = field(default_factory=list)
+    collector: Any | None = None
 
 
 class AgentLoop:
@@ -325,6 +326,7 @@ class AgentLoop:
             store=self.context.memory,
             provider=provider,
             model=self.model,
+            trace_store=self._trace_store,
         )
         self.model_presets: dict[str, ModelPresetConfig] = model_presets or {}
         self._active_preset: str | None = None
@@ -672,6 +674,7 @@ class AgentLoop:
         metadata: dict[str, Any] | None = None,
         session_key: str | None = None,
         pending_queue: asyncio.Queue | None = None,
+        collector: Any = None,
     ) -> tuple[str | None, list[str], list[dict], str, bool]:
         """Run the agent iteration loop.
 
@@ -782,9 +785,8 @@ class AgentLoop:
             + "\n\nPlease continue working toward the objective using your tools, "
             "or call complete_goal if the work is truly finished."
         ) if _goal_lines else SUSTAINED_GOAL_CONTINUE_PROMPT
-        collector = None
         result = None
-        if self._trace_store and session is not None:
+        if collector is None and self._trace_store and session is not None:
             from nanobot.tracing.collector import TraceCollector
             provider_name = getattr(getattr(self.provider, 'meta', None), 'name', '') or ''
             collector = TraceCollector(
@@ -1360,10 +1362,36 @@ class AgentLoop:
         return "dispatch"
 
     async def _state_build(self, ctx: TurnContext) -> str:
+        if self._trace_store and ctx.session is not None:
+            from nanobot.tracing.collector import TraceCollector
+            provider_name = getattr(getattr(self.provider, 'meta', None), 'name', '') or ''
+            ctx.collector = TraceCollector(
+                store=self._trace_store,
+                session_key=ctx.session.key,
+                channel=ctx.msg.channel,
+                model=self.model,
+                provider_name=provider_name,
+            )
+            ctx.collector.start_turn()
+
+        t0 = time.time_ns()
+        msgs_before = len(ctx.session.messages) - ctx.session.last_consolidated if ctx.session else 0
         await self.consolidator.maybe_consolidate_by_tokens(
             ctx.session,
             replay_max_messages=self._max_messages,
+            collector=ctx.collector,
         )
+        if ctx.collector and ctx.session:
+            msgs_after = len(ctx.session.messages) - ctx.session.last_consolidated
+            if msgs_before != msgs_after:
+                ctx.collector.write_child_span("memory.consolidate", {
+                    "memory.type": "consolidate",
+                    "memory.messages_before": msgs_before,
+                    "memory.messages_archived": msgs_before - msgs_after,
+                    "memory.messages_after": msgs_after,
+                    "memory.duration_ms": (time.time_ns() - t0) // 1_000_000,
+                })
+
         self._set_tool_context(
             ctx.msg.channel,
             ctx.msg.chat_id,
@@ -1380,7 +1408,15 @@ class AgentLoop:
             "max_tokens": self._replay_token_budget(),
             "include_timestamps": True,
         }
+        t0 = time.time_ns()
         ctx.history = ctx.session.get_history(**_hist_kwargs)
+        if ctx.collector:
+            ctx.collector.write_child_span("memory.retrieve", {
+                "memory.type": "history",
+                "memory.retrieved_count": len(ctx.history),
+                "memory.retrieval_latency_ms": (time.time_ns() - t0) // 1_000_000,
+                "memory.source": "session.messages",
+            })
         self._webui_turns.capture_title_context(
             ctx.session_key,
             ctx.msg,
@@ -1419,6 +1455,7 @@ class AgentLoop:
             metadata=ctx.msg.metadata,
             session_key=ctx.session_key,
             pending_queue=ctx.pending_queue,
+            collector=ctx.collector,
         )
         final_content, tools_used, all_msgs, stop_reason, had_injections = result
         ctx.final_content = final_content
