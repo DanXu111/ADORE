@@ -101,3 +101,14 @@ temp/
 *.tmp
 exp/
 .playwright-mcp/
+
+# IDE history
+.history/
+
+# Database artifacts (runtime)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.jsonl
+audit.log

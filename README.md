@@ -1,117 +1,129 @@
-# ADORE
-
-**A**gent **D**ata **O**perations, **R**etrieval & **O**bservability **E**ngine
-
 <div align="center">
+  <h1>ADORE</h1>
+  <h3><b>A</b>gent <b>D</b>ata <b>O</b>perations, <b>R</b>etrieval & <b>O</b>bservability <b>E</b>ngine</h3>
+
   <p>
-    <img src="https://img.shields.io/badge/python-≥3.11-blue" alt="Python">
-    <img src="https://img.shields.io/badge/license-MIT-green" alt="License">
+    <img src="https://img.shields.io/badge/python-≥3.11-blue?style=flat-square" alt="Python">
+    <img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="License">
+    <img src="https://img.shields.io/badge/OTLP-compatible-8A2BE2?style=flat-square" alt="OTLP">
+    <img src="https://img.shields.io/badge/MCP-ready-orange?style=flat-square" alt="MCP">
   </p>
 </div>
 
-ADORE is an open-source **Agent Observability Platform** built on top of a lightweight AI agent framework. It provides full-stack tracing, metrics, memory instrumentation, workflow visualization, and OpenTelemetry-compatible export — everything you need to observe, debug, and optimize AI agent behavior.
+---
+
+ADORE is an open-source **agent observability platform** with a production-ready AI agent runtime. It instruments every agent turn — LLM calls, tool executions, memory operations — and surfaces the data through a full-stack observability pipeline: tracing → storage → query → visualization → export. Plus a secure database MCP server for attaching SQLite data to any MCP-compatible agent.
 
 ---
 
-## Observability Platform
+## 🧭 Overview
 
-ADORE instruments every agent turn end-to-end and surfaces the data through APIs and a React dashboard.
+<table>
+<tr>
+<td width="50%">
 
-### Trace Collection & Storage
+### 🔭 Observability
 
-- **Span lifecycle** — Every turn, iteration, LLM call, and tool execution produces a typed `Span` with timing, attributes, events, and parent-child links.
-- **Dual storage backends** — JSONL (zero-dependency, append-only) and SQLite (indexed, queryable). Both write fire-and-forget from the collector.
-- **Trace repository** — Query traces by session, status, time range; fetch full span trees with one call.
+- **Trace Collection** — Typed spans for every turn, iteration, LLM call, and tool execution
+- **Dual Storage** — JSONL (zero-dependency) + SQLite (indexed, queryable)
+- **Timeline API** — Phoenix-style waterfall view of span execution
+- **Workflow DAG** — React Flow graph of span relationships
+- **Metrics Engine** — Tool, model, session metrics with trend analysis
+- **Memory Trace** — Real-time instrumentation of retrieval, consolidation, dream
+- **OTLP Export** — No-protobuf HTTP/JSON export to Phoenix, Jaeger, Tempo
+- **Langfuse Export** — Native SDK integration for LLM observability
+- **WebUI Dashboard** — Five-tab React SPA (Traces · Graph · Metrics · Memory · Exporters)
 
-### Timeline API (Phoenix-style)
+</td>
+<td width="50%">
 
-`GET /api/traces/{trace_id}/timeline` returns a waterfall view of spans ordered by start time, with nesting, duration bars, and status indicators. See exactly when each LLM call and tool execution started and how long it took.
+### 🤖 Agent Runtime
 
-### Workflow DAG Graph
+- **Small core loop** — `AgentLoop` is ~2000 lines, no framework bloat
+- **15+ LLM providers** — Anthropic, OpenAI, Azure, Bedrock, Copilot, DeepSeek & more
+- **Auto-discovery** — Tools and channels discovered via package scan + entry points
+- **20+ chat channels** — Telegram, Discord, Slack, Feishu, WeChat, QQ, Matrix & more
+- **Dream Memory** — Two-phase consolidation + dream for long-term knowledge
+- **Sessions** — Per-session history, auto-compaction, goal state persistence
+- **OpenAI-compatible API** — `/v1/chat/completions` and `/v1/models`
 
-`GET /api/traces/{trace_id}/graph` returns a directed acyclic graph of all spans in a trace — nodes for turns, iterations, LLM calls, tools, and memory operations, with edges showing parent-child and causal relationships. Rendered with React Flow in the WebUI.
-
-### Metrics Engine
-
-`GET /api/metrics` and sub-routes provide:
-- **Global** — total turns, iterations, LLM calls, tool executions, error rates
-- **Tool breakdown** — per-tool success/failure counts and latencies
-- **Model breakdown** — per-model token usage, call counts, costs
-- **Session metrics** — per-session aggregates
-- **Trends** — latency, token, and success-rate time series with configurable window
-
-### Memory Trace
-
-Real-time instrumentation of the Dream two-phase memory system:
-- **Retrieval** — messages fetched, latency per query
-- **Consolidation** — messages archived, consolidation runs
-- **Dream** — entries processed, dream cycles completed
-
-### OpenTelemetry Export
-
-- **OTLP/HTTP JSON** — Export spans to any OTLP-compatible backend (Phoenix, Jaeger, Grafana Tempo, Datadog) with zero protobuf dependency. Hand-built OTLP JSON payloads via `httpx`.
-- **Langfuse** — Native Langfuse SDK integration for LLM observability.
-- **Export metrics** — Success/failure counts, latency histograms, last-error tracking, all surfaced in `GET /api/exporters`.
-
-### WebUI Dashboard
-
-React SPA with five observability tabs:
-
-| Tab | What it shows |
-|-----|--------------|
-| **Traces** | List of recent agent turns with trace ID, session, duration, span count, status |
-| **Graph** | DAG visualization of span relationships (React Flow) |
-| **Metrics** | Global, tool, model, session metrics with time-range selection |
-| **Memory** | Retrieval, consolidation, and dream metrics with activity timeline |
-| **Exporters** | Exporter status, success/failure counts, latency, last error |
+</td>
+</tr>
+</table>
 
 ---
 
-## Agent Framework
+## 🗄️ Database MCP Server
 
-The observability platform is built on a production-ready AI agent with:
+A secure, read-only database query server using the MCP protocol over stdin/stdout — attach any SQLite database to your MCP-compatible agent.
 
-### Core
+### Tools
 
-- **Small, readable agent loop** — `AgentLoop` receives messages, builds context, calls LLM, executes tools, saves history. The core path is under 2000 lines.
-- **Multi-provider LLM** — Anthropic, OpenAI, OpenAI Responses, Azure, Bedrock, GitHub Copilot, OpenAI Codex, DeepSeek, and 10+ more. Auto-detection from API keys.
-- **Tool system** — Filesystem, shell (sandboxed), web search/fetch, MCP servers, cron, subagents, image generation, notebook editing. Auto-discovered via package scan.
+| Tool | Description |
+|------|-------------|
+| `query_database` | Execute read-only SQL queries (SELECT / WITH) |
+| `list_tables` | List all tables and views with row counts |
+| `describe_table` | Show column names, types, nullability, defaults, indexes |
+| `get_statistics` | Row count, distinct values, nulls, min/max/avg per column |
 
-### Channels
+### Security
 
-20+ chat platforms supported: Telegram, Discord, Slack, Feishu, WeChat, QQ, WeCom, DingTalk, Matrix, WhatsApp, MoChat, MS Teams, Email, WebSocket, and more.
+- **SQL injection detection** — 12 regex patterns covering UNION, OR 1=1, SLEEP, INTO OUTFILE, INFORMATION_SCHEMA, etc.
+- **Dangerous keyword block** — DROP, DELETE, UPDATE, INSERT, ALTER, TRUNCATE, EXEC, ATTACH
+- **Multi-statement prevention** — Semicolon-split with single-statement enforcement
+- **Read-only mode** — Opens SQLite with `mode=ro` URI
+- **Query timeout** — Configurable via `QUERY_TIMEOUT` env var (default 30s)
+- **Row limit** — Configurable via `MAX_ROWS` (default 1000)
+- **Concurrency control** — Semaphore-based, configurable via `MAX_CONCURRENT` (default 5)
+- **Full audit logging** — JSONL audit trail for all queries and blocked attempts
 
-### Memory
-
-Two-phase Dream memory: **consolidation** (archive old messages) and **dream** (discover patterns, extract knowledge). Atomic writes with fsync durability.
-
-### Sessions
-
-Per-session history with context compaction, TTL-based auto-cleanup, sustained goal state tracking across turns.
-
-### API
-
-OpenAI-compatible `/v1/chat/completions` and `/v1/models` endpoints for programmatic access.
-
----
-
-## Quick Start
+### Usage
 
 ```bash
-# Install
-pip install -e .
+# Configuration via environment variables
+export DB_PATH=business.db
+export QUERY_TIMEOUT=30
+export MAX_ROWS=1000
+export AUDIT_LOG_PATH=audit.log
 
-# Interactive setup
-nanobot onboard
+# Create sample database
+python db_server.py --init-db
 
-# Start gateway (serves API + WebUI + channels)
-nanobot gateway
+# Run security tests (11 test cases)
+python db_server.py --test
 
-# Or chat directly in terminal
-nanobot agent
+# Start MCP server (reads from stdin, writes to stdout)
+python db_server.py
 ```
 
-Configure `~/.nanobot/config.json`:
+Configure in your agent's MCP server list:
+
+```json
+{
+  "mcpServers": {
+    "database": {
+      "command": "python",
+      "args": ["db_server.py"],
+      "env": {
+        "DB_PATH": "/path/to/your/database.db"
+      }
+    }
+  }
+}
+```
+
+---
+
+## 🚀 Quick Start
+
+```bash
+pip install -e .
+nanobot onboard
+nanobot gateway          # API + WebUI + channels
+# or: nanobot agent      # terminal chat
+```
+
+Minimal `~/.nanobot/config.json`:
 
 ```json
 {
@@ -123,7 +135,14 @@ Configure `~/.nanobot/config.json`:
       "provider": "openrouter",
       "model": "anthropic/claude-opus-4-6"
     }
-  },
+  }
+}
+```
+
+Enable observability:
+
+```json
+{
   "observability": {
     "enabled": true,
     "store": { "type": "sqlite", "path": "~/.nanobot/traces.db" },
@@ -138,74 +157,80 @@ Configure `~/.nanobot/config.json`:
 
 ---
 
-## Architecture
+## 🏗️ Architecture
 
 ```
-Channels (Telegram, Discord, Slack, Feishu, ...)
+Channels (Telegram, Discord, Slack, Feishu, WeChat, ...)
     │
     ▼
 MessageBus ──► AgentLoop ──► AgentRunner ──► LLM Provider
                    │                │
                    ▼                ▼
               TraceCollector    Tool Executor
-              (span lifecycle)  (shell, web, MCP, ...)
+              (span lifecycle)  (shell, web, MCP, cron, ...)
                    │
-                   ├──► JSONL / SQLite Store
-                   ├──► OTLP Exporter (Phoenix, Jaeger, Tempo)
-                   └──► Langfuse Exporter
-                   │
-                   ▼
-              TraceService ──► REST API ──► WebUI Dashboard
-              (query layer)    /api/traces    (React SPA)
-                               /api/metrics
-                               /api/exporters
+          ┌────────┼────────┐
+          ▼        ▼        ▼
+       JSONL    SQLite    OTLP Exporter
+       Store    Store     (Phoenix/Jaeger/Tempo)
+          │        │
+          ▼        ▼
+     TraceService ──► REST API ──► WebUI Dashboard
+     (query layer)   /api/traces    (React SPA)
+                     /api/metrics
+                     /api/exporters
+
+Database MCP Server
+  stdin/stdout (JSON-RPC) ──► any MCP-compatible agent
 ```
 
 ---
 
-## Project Structure
+## 📦 Project Structure
 
 ```
-nanobot/
-├── agent/          # Agent loop, runner, tools, memory, hooks
-├── api/            # REST API server + route handlers (traces, metrics, exporters)
-├── channels/       # Chat platform adapters (20+)
-├── cli/            # CLI entry points
-├── config/         # Pydantic config schema + loader
-├── providers/      # LLM provider implementations (15+)
-├── session/        # Session history, compaction, goal state
-├── tracing/        # Observability platform
-│   ├── collector.py      # Span lifecycle
-│   ├── store.py           # JSONL append-only store
-│   ├── sqlite_store.py    # SQLite indexed store
-│   ├── repository.py      # Trace query layer
-│   ├── trace_service.py   # Aggregated service
-│   ├── timeline.py        # Phoenix-style timeline builder
-│   ├── metrics_engine.py  # Metrics aggregation
-│   ├── memory.py          # Memory trace instrumentation
-│   ├── exporters/         # OTLP + Langfuse exporters
-│   └── graph/             # Workflow DAG builder
-└── webui/          # React SPA (Vite, shadcn/ui, React Flow)
+├── db_server.py              # Database MCP Server (secure SQLite query)
+├── nanobot/
+│   ├── agent/                # Core loop, runner, tools, memory, hooks
+│   ├── api/                  # REST API: traces, metrics, exporters
+│   ├── channels/             # 20+ chat platform adapters
+│   ├── cli/                  # CLI (typer)
+│   ├── config/               # Pydantic schema + loader
+│   ├── providers/            # 15+ LLM provider backends
+│   ├── session/              # History, compaction, goal state
+│   └── tracing/              # Observability platform
+│       ├── collector.py      # Span lifecycle
+│       ├── store.py          # JSONL append-only store
+│       ├── sqlite_store.py   # SQLite indexed store
+│       ├── repository.py     # Trace query layer
+│       ├── timeline.py       # Phoenix-style waterfall
+│       ├── metrics_engine.py # Metrics aggregation
+│       ├── memory.py         # Memory trace instrumentation
+│       ├── trace_service.py  # Aggregated service layer
+│       ├── exporters/        # OTLP + Langfuse exporters
+│       └── graph/            # Workflow DAG builder
+├── webui/                    # React SPA (Vite, shadcn/ui, React Flow)
+├── tests/                    # pytest (3868+ tests)
+└── docs/                     # Documentation
 ```
 
 ---
 
-## Development
+## 🧪 Development
 
 ```bash
-# Python tests
-pytest tests/ -v
+# Python
+pytest tests/ -v              # Run test suite
+ruff check nanobot/           # Lint
 
-# Lint
-ruff check nanobot/
-
-# WebUI dev server (proxies to gateway :8765)
-cd webui && bun run dev
-cd webui && bun run test
+# WebUI
+cd webui && bun run dev       # Dev server (HMR, proxies to gateway :8765)
+cd webui && bun run build     # Production build
+cd webui && bun run test      # Frontend tests (vitest)
 ```
 
 ---
 
-## License
+## 📄 License
 
 MIT
