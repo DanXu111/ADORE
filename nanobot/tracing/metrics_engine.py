@@ -76,13 +76,13 @@ class MetricsEngine:
 
 
 def _resolve_time_range(time_range: str) -> int | None:
-    now_ns = time.time_ns()
+    now_ns = time.monotonic_ns()
     if time_range == "1h":
-        return now_ns - 3_600_000_000_000
+        return max(now_ns - 3_600_000_000_000, 0)
     if time_range == "24h":
-        return now_ns - 86_400_000_000_000
+        return max(now_ns - 86_400_000_000_000, 0)
     if time_range == "7d":
-        return now_ns - 604_800_000_000_000
+        return max(now_ns - 604_800_000_000_000, 0)
     return None
 
 
