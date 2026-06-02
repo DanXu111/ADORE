@@ -4,6 +4,19 @@ This document records every change made to this project, including the reasoning
 
 ---
 
+## [2026-06-02] Fix: UUID-based span_id to prevent cross-trace overwrite
+
+**Type**: fix
+**Files changed**:
+- `nanobot/tracing/collector.py` — replaced counter-based `_next_span_id()` with `uuid.uuid4().hex`; removed `_counter` field
+- `tests/tracing/test_memory_spans.py` — updated `len(span_id)` assertion from 16 to 32
+
+**Why**: Each `TraceCollector` started its counter at 1, generating span IDs `0000000000000001`, `0000000000000002`, etc. The spans table uses `INSERT OR REPLACE` with `span_id` as PRIMARY KEY, so every new trace silently overwrote all spans from previous traces. Only the most recent trace retained its actual spans; 48 older traces had non-zero `span_count` but 0 actual span rows. This caused the frontend to show "Failed to load graph" / "Failed to load timeline" for all but the latest trace.
+
+**Notes**: Already-corrupted databases cannot be recovered — the old span data is permanently lost. New traces going forward are safe from cross-trace overwrite.
+
+---
+
 ## [2026-06-02] Phase 7: Workflow DAG & Agent Graph Visualization
 
 **Type**: feat
