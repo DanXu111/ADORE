@@ -4,6 +4,33 @@ This document records every change made to this project, including the reasoning
 
 ---
 
+## [2026-06-02] Phase 6: Memory Trace Instrumentation
+
+**Type**: feat
+**Files changed**:
+- `nanobot/tracing/collector.py` — added `write_child_span()` public method for fire-and-forget child span creation
+- `nanobot/agent/loop.py` — moved collector creation from `_state_run` to `_state_build`; wraps consolidation and history retrieval with `memory.consolidate` / `memory.retrieve` spans; added `collector` field to `TurnContext`
+- `nanobot/agent/memory.py` — `Consolidator.archive()` accepts optional `collector` kwarg and wraps LLM call with `llm.call` child span; `Dream.run()` creates standalone TraceCollector with `dream.analysis` / `dream.execution` spans
+- `nanobot/tracing/metrics_repository.py` — added `get_memory_aggregation(since_ns)` with SQL aggregation for memory.* and dream.* spans
+- `nanobot/tracing/metrics_engine.py` — added `get_memory_metrics(time_range)` delegating to repo
+- `nanobot/api/metrics.py` — added `/api/metrics/memory` route and handler
+- `nanobot/channels/websocket.py` — added `/api/metrics/memory` gateway dispatch before catch-all
+- `webui/src/lib/types.ts` — added `MemoryMetrics` interface
+- `webui/src/lib/api.ts` — added `fetchMemoryMetrics(token, timeRange, base)`
+- `webui/src/features/observability/hooks/useMemory.ts` — React hook with 10s polling via `useClient()` token
+- `webui/src/features/observability/MemoryView.tsx` — Memory tab with time range selector, 4 overview cards, and activity description
+- `webui/src/features/observability/ObservabilityView.tsx` — added "memory" tab
+- `tests/tracing/test_memory_spans.py` — 7 tests for `write_child_span()` (creates span, custom parent, timestamps, llm_call kind, empty attrs, unique ids, default parent)
+- `tests/tracing/test_memory_metrics.py` — 7 tests (empty aggregation, retrieval count, consolidation count, dream aggregation, time filter, engine delegation)
+- `tests/api/test_memory_metrics_api.py` — 3 tests (returns data, with time_range, default time_range)
+- `webui/src/tests/MemoryView.test.tsx` — 5 tests (time range buttons, overview cards, activity section, loading state, time range switch)
+
+**Why**: Phase 6 of the Agent Observability Platform makes Memory System operations first-class spans on par with `llm.call` and `tool.exec`. Collector lifecycle was restructured from `_state_run` to `_state_build` so operations occurring before the LLM turn (consolidation, history retrieval) can be traced. Dream creates its own standalone collector with `session_key="dream"` since it runs as a cron job independent of user turns. Background consolidation was intentionally left untraced due to ContextVar not propagating across asyncio tasks.
+
+**Notes**: SQLite `json_extract` requires bracket notation for keys with dots: `$."memory.messages_archived"`. SQL AND/OR precedence requires parentheses around OR conditions: `WHERE (name LIKE 'memory.%' OR name LIKE 'dream.%') AND start_time_ns >= ?`. `write_child_span` uses `asyncio.create_task` for async writes, so tests cannot assert on `store.write.call_count` synchronously. All 139 backend tracing+API tests and all 318 frontend tests pass.
+
+---
+
 ## [2026-06-01] Phase 5: Metrics Engine + API + Dashboard
 
 **Type**: feat
