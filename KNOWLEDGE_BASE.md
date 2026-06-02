@@ -4,6 +4,39 @@ This document records every change made to this project, including the reasoning
 
 ---
 
+## [2026-06-02] Phase 8: OpenTelemetry Integration with OTLP and Langfuse Exporters
+
+**Type**: feat
+**Files changed**:
+- `nanobot/config/schema.py` — added `ExporterConfig` Pydantic model (enabled, type, endpoint, public_key, secret_key, timeout_s, max_retries, headers); wired into `ObservabilityConfig`
+- `nanobot/tracing/exporters/__init__.py` — empty package marker
+- `nanobot/tracing/exporters/metrics.py` — `ExporterMetrics` dataclass (success/failure count, latency tracking, snapshot())
+- `nanobot/tracing/exporters/otlp_mapper.py` — `OtlpSpanMapper.build()` converts Span→OTLP JSON ResourceSpans dict, truncates 32-char UUIDs to 16-char for OTLP compliance
+- `nanobot/tracing/exporters/otlp_exporter.py` — `OtlpExporter` HTTP/JSON POST to `/v1/traces`, retries 5xx with exponential backoff, no protobuf dependency
+- `nanobot/tracing/exporters/langfuse_exporter.py` — `LangfuseExporter` using langfuse Python SDK (optional dependency)
+- `nanobot/tracing/exporters/factory.py` — `create_exporter(config)` dispatches by config.type (otlp/langfuse)
+- `nanobot/tracing/collector.py` — added `exporter` param; `_write_span()` fans out to `exporter.export(span)` alongside `store.write(span)`
+- `nanobot/agent/loop.py` — creates exporter via factory when observability is enabled, passes to TraceCollector
+- `nanobot/api/exporters.py` — `GET /api/exporters` endpoint returning status/config/metrics
+- `nanobot/api/server.py` — registers exporter routes, stores exporter in app dict
+- `nanobot/cli/commands.py` — wires exporter through to create_app and ChannelManager
+- `nanobot/channels/websocket.py` — dispatches `/api/exporters` gateway route
+- `nanobot/channels/manager.py` — passes exporter through to WebSocket channel
+- `nanobot/tracing/__init__.py` — exports `create_exporter`
+- `pyproject.toml` — added `langfuse` optional dependency group
+- `webui/src/lib/types.ts` — added ExporterMetrics, ExporterConfig, ExporterStatus interfaces
+- `webui/src/lib/api.ts` — added `fetchExporterStatus()`
+- `webui/src/features/observability/hooks/useExporter.ts` — polling hook (10s interval)
+- `webui/src/features/observability/ExporterView.tsx` — status cards grid (success/failure/rate/latency/last error)
+- `webui/src/features/observability/ObservabilityView.tsx` — added "exporters" tab
+- 7 test files — 52 backend tests + 5 frontend tests, all passing
+
+**Why**: Makes nanobot's observability platform interoperable with the broader OTel ecosystem. One OTLP exporter covers Phoenix, Jaeger, Grafana Tempo, and any OTLP-compatible collector. Langfuse is handled separately since it uses its own SDK. The lightweight approach (hand-built OTLP JSON, httpx POST) avoids pulling in the full opentelemetry-sdk dependency tree.
+
+**Notes**: Phoenix uses port :6006, Jaeger/Tempo use :4318. No schema changes required — Span/SpanEvent/SpanLink already mirrored OTel concepts. Fire-and-forget export pattern (loop.create_task) matches existing store.write pattern. Fix in agent/loop.py: added null guard for tools_config before accessing observability to handle tests that pass None.
+
+---
+
 ## [2026-06-02] Fix: UUID-based span_id to prevent cross-trace overwrite
 
 **Type**: fix
