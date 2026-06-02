@@ -2,6 +2,19 @@
 
 This document records every change made to this project, including the reasoning and context behind each decision. It is maintained automatically — do not edit manually.
 
+## [2026-06-02] README polish + database MCP server
+
+**Type**: docs / feat
+**Files changed**:
+- `README.md` — redesigned layout with side-by-side overview table, database MCP server section (4 tools, security features, usage), architecture diagram, project structure
+- `.gitignore` — added `*.db`, `*.db-journal`, `*.db-wal`, `*.db-shm`, `*.jsonl`, `audit.log`, `.history/` to prevent runtime artifacts from being tracked
+- `db_server.py` — new secure database MCP server: 4 tools (query_database, list_tables, describe_table, get_statistics), SQL injection detection (12 patterns), dangerous keyword block, read-only mode, timeout, concurrency control, audit logging, JSON-RPC over stdin/stdout
+- `docs/db_server.md` — documentation for the database MCP server
+
+**Why**: The README needed a cohesive structure that reflects both the observability platform and the agent framework. The database MCP server adds a practical data-access capability that any MCP-compatible agent can use to query SQLite databases securely.
+
+---
+
 ## [2026-06-02] Rebrand README as ADORE
 
 **Type**: docs
