@@ -38,7 +38,7 @@ class TestWriteChildSpan:
             "memory.retrieved_count": 5,
         })
         assert span_id is not None
-        assert len(span_id) == 16
+        assert len(span_id) == 32  # uuid4().hex
 
     def test_custom_parent_span_id(self, collector):
         span_id = collector.write_child_span(

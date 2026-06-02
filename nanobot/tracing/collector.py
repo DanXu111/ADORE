@@ -63,7 +63,6 @@ class TraceCollector:
         self._model = model
         self._provider_name = provider_name
         self._trace_id = uuid.uuid4().hex[:32]
-        self._counter = 0
         self._turn_span: Span | None = None
         self._iteration_spans: list[Span] = []
         self._open_llm_span: Span | None = None
@@ -78,9 +77,9 @@ class TraceCollector:
         self._iteration_count = 0
         self.metrics = MetricsAccumulator()
 
-    def _next_span_id(self) -> str:
-        self._counter += 1
-        return f"{self._counter:016x}"
+    @staticmethod
+    def _next_span_id() -> str:
+        return uuid.uuid4().hex
 
     def _base_resource(self) -> dict:
         return {
