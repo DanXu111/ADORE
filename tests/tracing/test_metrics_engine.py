@@ -16,17 +16,17 @@ class TestTimeRangeResolution:
     def test_1h_returns_approx(self):
         result = _resolve_time_range("1h")
         assert result is not None
-        assert result >= 0
+        assert result > 0
 
     def test_24h_returns_approx(self):
         result = _resolve_time_range("24h")
         assert result is not None
-        assert result >= 0
+        assert result > 0
 
     def test_7d_returns_approx(self):
         result = _resolve_time_range("7d")
         assert result is not None
-        assert result >= 0  # may be 0 if system uptime < 7d
+        assert result > 0
 
     def test_unknown_returns_none(self):
         assert _resolve_time_range("unknown") is None

@@ -97,7 +97,7 @@ class TraceCollector:
             kind=SpanKind.INTERNAL,
             trace_id=self._trace_id,
             span_id=self._next_span_id(),
-            start_time_ns=time.monotonic_ns(),
+            start_time_ns=time.time_ns(),
             resource=self._base_resource(),
         )
         _collector_var.set(self)
@@ -130,7 +130,7 @@ class TraceCollector:
         self.force_flush()
         if self._turn_span is None:
             return
-        self._turn_span.end_time_ns = time.monotonic_ns()
+        self._turn_span.end_time_ns = time.time_ns()
         self._turn_span.status = SpanStatus.ok()
         duration_ms = (self._turn_span.end_time_ns - self._turn_span.start_time_ns) // 1_000_000
         self._turn_span.attributes = {
@@ -161,7 +161,7 @@ class TraceCollector:
             trace_id=self._trace_id,
             span_id=self._next_span_id(),
             parent_span_id=self._turn_span.span_id if self._turn_span else None,
-            start_time_ns=time.monotonic_ns(),
+            start_time_ns=time.time_ns(),
             resource=self._base_resource(),
         )
         self._iteration_spans.append(span)
@@ -170,7 +170,7 @@ class TraceCollector:
         if not self._iteration_spans:
             return
         span = self._iteration_spans[-1]
-        span.end_time_ns = time.monotonic_ns()
+        span.end_time_ns = time.time_ns()
         span.status = SpanStatus.ok()
         duration_ms = (span.end_time_ns - span.start_time_ns) // 1_000_000
         had_tools = bool(self._open_tool_spans) or (
@@ -195,7 +195,7 @@ class TraceCollector:
             trace_id=self._trace_id,
             span_id=self._next_span_id(),
             parent_span_id=parent_id,
-            start_time_ns=time.monotonic_ns(),
+            start_time_ns=time.time_ns(),
             resource=self._base_resource(),
         )
         self._llm_call_t0_ns = self._open_llm_span.start_time_ns
@@ -215,7 +215,7 @@ class TraceCollector:
             return
         span = self._open_llm_span
         self._open_llm_span = None
-        span.end_time_ns = time.monotonic_ns()
+        span.end_time_ns = time.time_ns()
         usage = usage or {}
         latency_ns = span.end_time_ns - self._llm_call_t0_ns
         duration_ms = latency_ns // 1_000_000
@@ -259,7 +259,7 @@ class TraceCollector:
 
     def start_tool(self, name: str, call_id: str, arguments: dict | None = None) -> None:
         parent_id = self._iteration_spans[-1].span_id if self._iteration_spans else None
-        t0 = time.monotonic_ns()
+        t0 = time.time_ns()
         span = Span(
             name="tool.exec",
             kind=SpanKind.CLIENT,
@@ -290,8 +290,8 @@ class TraceCollector:
         span = self._open_tool_spans.pop(call_id, None)
         if span is None:
             return
-        t0 = self._tool_t0_map.pop(call_id, time.monotonic_ns())
-        span.end_time_ns = time.monotonic_ns()
+        t0 = self._tool_t0_map.pop(call_id, time.time_ns())
+        span.end_time_ns = time.time_ns()
         duration_ms = (span.end_time_ns - t0) // 1_000_000
 
         if error:
@@ -337,7 +337,7 @@ class TraceCollector:
             self.finish_llm_call(error=True)
         for span in self._iteration_spans:
             if span.end_time_ns == 0:
-                span.end_time_ns = time.monotonic_ns()
+                span.end_time_ns = time.time_ns()
                 span.status = SpanStatus.error("unfinished (crash/interrupt)")
                 span.attributes["iteration.duration_ms"] = (
                     (span.end_time_ns - span.start_time_ns) // 1_000_000
