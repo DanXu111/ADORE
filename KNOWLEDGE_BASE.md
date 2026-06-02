@@ -4,6 +4,33 @@ This document records every change made to this project, including the reasoning
 
 ---
 
+## [2026-06-02] Phase 7: Workflow DAG & Agent Graph Visualization
+
+**Type**: feat
+**Files changed**:
+- `nanobot/tracing/graph/builder.py` — GraphBuilder: spans-to-DAG transform with BFS layout, classifies spans into root/iteration/llm/tool/dream/memory/other node types
+- `nanobot/tracing/graph/__init__.py` — empty package marker
+- `nanobot/tracing/trace_service.py` — added `get_graph()` method delegating to GraphBuilder
+- `nanobot/api/traces.py` — added `/api/traces/{trace_id}/graph` handler (registered before `/{trace_id}` to prevent path capture)
+- `nanobot/channels/websocket.py` — added `/api/traces/{trace_id}/graph` gateway dispatch (before `/timeline` match)
+- `webui/src/lib/types.ts` — added GraphNodeData, GraphNode, GraphEdge, GraphPayload types
+- `webui/src/lib/api.ts` — added `fetchGraph(token, traceId, base?)`
+- `webui/src/features/observability/hooks/useGraph.ts` — one-shot fetch hook following useTrace pattern
+- `webui/src/features/observability/graph/nodes/*.tsx` — 7 custom React Flow node components (Root, Iteration, LLM, Tool, Dream, Memory, Default)
+- `webui/src/features/observability/graph/nodeTypes.ts` — type-to-component registry
+- `webui/src/features/observability/GraphView.tsx` — React Flow canvas with Background, Controls, MiniMap, fitView
+- `webui/src/features/observability/ObservabilityView.tsx` — added "Graph" tab, shares TraceList sidebar with Traces tab
+- `webui/package.json` — added `@xyflow/react` dependency
+- `tests/tracing/test_graph_builder.py` — 8 tests (tree build, classify, data extraction, layout, orphan, empty, none, error status)
+- `tests/api/test_trace_api.py` — +2 tests (get_graph, get_graph_not_found)
+- `webui/src/tests/GraphView.test.tsx` — 5 tests (placeholder, loading, error, renders graph, empty nodes)
+
+**Why**: Phase 7 of the Agent Observability Platform adds Phoenix/LangGraph Studio-style execution graph visualization. The GraphBuilder reads from the existing spans table (zero schema changes) and produces typed nodes+edges with server-computed BFS layout. React Flow provides zoom/pan/controls/MiniMap without needing to implement drag behavior from scratch. The graph tab shares the TraceList sidebar with the Traces tab for consistent navigation.
+
+**Notes**: Subagent internal execution is not visible in the graph because `_SubagentHook` does not create trace spans — only the parent's `tool.exec` spawn span appears. Dream traces are independent (own trace_id, session_key="dream") and appear in the trace list alongside normal traces. The @xyflow/react NodeProps generic expects a Node type, not a data type, so node components cast data through `unknown`. BFS layout is server-computed to avoid adding dagre as a client dependency. All 149 backend tracing+API tests and all 323 frontend tests pass.
+
+---
+
 ## [2026-06-02] Phase 6: Memory Trace Instrumentation
 
 **Type**: feat
