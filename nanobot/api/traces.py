@@ -15,6 +15,14 @@ async def handle_list_traces(request: web.Request) -> web.Response:
     return web.json_response(result)
 
 
+async def handle_get_trace_graph(request: web.Request) -> web.Response:
+    service: TraceService = request.app["trace_service"]
+    graph = await service.get_graph(request.match_info["trace_id"])
+    if graph is None:
+        return web.json_response({"error": "not found"}, status=404)
+    return web.json_response(graph)
+
+
 async def handle_get_trace(request: web.Request) -> web.Response:
     service: TraceService = request.app["trace_service"]
     tree = await service.get_trace(request.match_info["trace_id"])
@@ -34,5 +42,6 @@ async def handle_get_trace_timeline(request: web.Request) -> web.Response:
 def register_trace_routes(app: web.Application, service: TraceService) -> None:
     app["trace_service"] = service
     app.router.add_get("/api/traces", handle_list_traces)
-    app.router.add_get("/api/traces/{trace_id}", handle_get_trace)
+    app.router.add_get("/api/traces/{trace_id}/graph", handle_get_trace_graph)
     app.router.add_get("/api/traces/{trace_id}/timeline", handle_get_trace_timeline)
+    app.router.add_get("/api/traces/{trace_id}", handle_get_trace)

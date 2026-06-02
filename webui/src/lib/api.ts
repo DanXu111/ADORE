@@ -439,6 +439,7 @@ export async function updateImageGenerationSettings(
 // ── Observability / Trace API ──────────────────────────────────────────────
 
 import type {
+  GraphPayload,
   TimelinePayload,
   TraceListResponse,
   TraceTree,
@@ -477,6 +478,17 @@ export async function fetchTimeline(
 ): Promise<TimelinePayload> {
   return request<TimelinePayload>(
     `${base}/api/traces/${encodeURIComponent(traceId)}/timeline`,
+    token,
+  );
+}
+
+export async function fetchGraph(
+  token: string,
+  traceId: string,
+  base = "",
+): Promise<GraphPayload> {
+  return request<GraphPayload>(
+    `${base}/api/traces/${encodeURIComponent(traceId)}/graph`,
     token,
   );
 }

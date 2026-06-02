@@ -814,6 +814,40 @@ export interface TimelinePayload {
   tracks: TimelineTrack[];
 }
 
+// ── Graph ────────────────────────────────────────────────────────────────────
+
+export interface GraphNodeData {
+  label: string;
+  name: string;
+  duration_ms: number;
+  status: string;
+  tool_name: string | null;
+  model: string | null;
+  prompt_tokens: number | null;
+  completion_tokens: number | null;
+  total_tokens: number | null;
+  attributes: Record<string, unknown>;
+}
+
+export interface GraphNode {
+  id: string;
+  type: string;
+  data: GraphNodeData;
+  position: { x: number; y: number };
+}
+
+export interface GraphEdge {
+  id: string;
+  source: string;
+  target: string;
+}
+
+export interface GraphPayload {
+  trace_id: string;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
 // ── Metrics ─────────────────────────────────────────────────────────────────
 
 export interface GlobalMetrics {

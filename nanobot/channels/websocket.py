@@ -766,6 +766,13 @@ class WebSocketChannel(BaseChannel):
     ) -> Response | None:
         if self._trace_service is None:
             return None
+        # /api/traces/{trace_id}/graph (must be before /timeline and /{trace_id})
+        m = re.match(r"^/api/traces/([^/]+)/graph$", got)
+        if m:
+            graph = await self._trace_service.get_graph(m.group(1))
+            if graph is None:
+                return _http_json_response({"error": "not found"}, status=404)
+            return _http_json_response(graph)
         # /api/traces/{trace_id}/timeline (must be before /api/traces/{trace_id})
         m = re.match(r"^/api/traces/([^/]+)/timeline$", got)
         if m:

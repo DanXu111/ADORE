@@ -134,3 +134,26 @@ async def test_get_timeline_not_found(app, aiohttp_client, mock_repo):
     client = await aiohttp_client(app)
     resp = await client.get("/api/traces/nonexistent/timeline")
     assert resp.status == 404
+
+
+@pytest.mark.skipif(not HAS_AIOHTTP, reason="aiohttp test utils not available")
+@pytest.mark.asyncio
+async def test_get_graph(app, aiohttp_client):
+    client = await aiohttp_client(app)
+    resp = await client.get("/api/traces/t1/graph")
+    assert resp.status == 200
+    body = json.loads(await resp.text())
+    assert body["trace_id"] == "t1"
+    assert "nodes" in body
+    assert "edges" in body
+    assert len(body["nodes"]) == 2
+    assert len(body["edges"]) == 1
+
+
+@pytest.mark.skipif(not HAS_AIOHTTP, reason="aiohttp test utils not available")
+@pytest.mark.asyncio
+async def test_get_graph_not_found(app, aiohttp_client, mock_repo):
+    mock_repo.get_trace_tree.return_value = None
+    client = await aiohttp_client(app)
+    resp = await client.get("/api/traces/nonexistent/graph")
+    assert resp.status == 404
