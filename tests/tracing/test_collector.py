@@ -6,6 +6,7 @@ import asyncio
 import json
 from dataclasses import asdict
 from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -257,3 +258,55 @@ def test_get_current_collector_default():
     # May or may not be None depending on test isolation
     # Just verify it doesn't raise
     assert c is None or isinstance(c, TraceCollector)
+
+
+# -- exporter fan-out tests ---------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_write_span_fans_out_to_exporter(tmp_path):
+    from nanobot.tracing.store import JsonlTraceStore
+    mock_exporter = MagicMock()
+    mock_exporter.export = AsyncMock()
+
+    store = JsonlTraceStore(tmp_path / "traces.jsonl")
+    c = TraceCollector(
+        store=store,
+        session_key="test",
+        channel="cli",
+        model="test-model",
+        provider_name="test",
+        exporter=mock_exporter,
+    )
+    c.start_turn()
+    c.start_iteration(0)
+    c.start_llm_call()
+    c.finish_llm_call()
+
+    await asyncio.sleep(0)  # drain fire-and-forget tasks
+
+    mock_exporter.export.assert_called()
+    called_span = mock_exporter.export.call_args[0][0]
+    assert called_span.name == "llm.call"
+
+
+@pytest.mark.asyncio
+async def test_write_span_without_exporter(tmp_path):
+    from nanobot.tracing.store import JsonlTraceStore
+
+    store = JsonlTraceStore(tmp_path / "traces.jsonl")
+    c = TraceCollector(
+        store=store,
+        session_key="test",
+        channel="cli",
+        model="test-model",
+        provider_name="test",
+    )
+    c.start_turn()
+    c.start_iteration(0)
+    c.start_llm_call()
+    c.finish_llm_call()
+
+    await asyncio.sleep(0)  # drain fire-and-forget tasks
+
+    lines = store._path.read_text().strip().split("\n")
+    assert len(lines) >= 1  # at least the turn span, iteration, and llm span

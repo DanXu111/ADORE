@@ -3,6 +3,7 @@
 from nanobot.tracing.collector import TraceCollector, get_current_collector
 from nanobot.tracing.context import capture as capture_trace_context
 from nanobot.tracing.context import reset_context, set_context, set_current
+from nanobot.tracing.exporters.factory import create_exporter
 from nanobot.tracing.factory import create_store
 from nanobot.tracing.metrics import MetricsAccumulator
 from nanobot.tracing.metrics_engine import MetricsEngine
@@ -31,6 +32,7 @@ __all__ = [
     "TraceRepository",
     "TraceStore",
     "capture_trace_context",
+    "create_exporter",
     "create_store",
     "get_current_collector",
     "reset_context",

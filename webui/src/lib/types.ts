@@ -918,6 +918,30 @@ export interface MemoryMetrics {
   dream_entries_processed: number;
 }
 
+// ── Exporters ────────────────────────────────────────────────────────────────
+
+export interface ExporterMetrics {
+  success_count: number;
+  failure_count: number;
+  success_rate: number;
+  last_latency_ms: number;
+  last_success_ts: number;
+  last_error: string;
+  last_error_ts: number;
+  avg_latency_ms: number;
+}
+
+export interface ExporterConfig {
+  type: string;
+  endpoint?: string;
+}
+
+export interface ExporterStatus {
+  status: "enabled" | "disabled";
+  config?: ExporterConfig;
+  metrics?: ExporterMetrics;
+}
+
 export type Outbound =
   | { type: "new_chat"; workspace_scope?: WorkspaceScopePayload }
   | { type: "attach"; chat_id: string }

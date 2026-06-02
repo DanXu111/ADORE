@@ -61,6 +61,7 @@ class ChannelManager:
         webui_runtime_surface: str = "browser",
         webui_runtime_capabilities: dict[str, Any] | None = None,
         trace_service: Any = None,
+        exporter: Any = None,
     ):
         self.config = config
         self.bus = bus
@@ -70,6 +71,7 @@ class ChannelManager:
         self._webui_runtime_surface = webui_runtime_surface
         self._webui_runtime_capabilities = dict(webui_runtime_capabilities or {})
         self._trace_service = trace_service
+        self._exporter = exporter
         self.channels: dict[str, BaseChannel] = {}
         self._dispatch_task: asyncio.Task | None = None
         self._origin_reply_fingerprints: dict[tuple[str, str, str], str] = {}
@@ -126,6 +128,8 @@ class ChannelManager:
                     kwargs["runtime_capabilities_overrides"] = self._webui_runtime_capabilities
                     if self._trace_service is not None:
                         kwargs["trace_service"] = self._trace_service
+                    if self._exporter is not None:
+                        kwargs["exporter"] = self._exporter
                 channel = cls(section, self.bus, **kwargs)
                 channel.transcription_provider = transcription_provider
                 channel.transcription_api_key = transcription_key

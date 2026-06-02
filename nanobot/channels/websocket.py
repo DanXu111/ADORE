@@ -486,6 +486,7 @@ class WebSocketChannel(BaseChannel):
         runtime_surface: str = "browser",
         runtime_capabilities_overrides: dict[str, Any] | None = None,
         trace_service: Any = None,
+        exporter: Any = None,
     ):
         if isinstance(config, dict):
             config = WebSocketConfig.model_validate(config)
@@ -543,6 +544,7 @@ class WebSocketChannel(BaseChannel):
         # become self-expiring (callers just refresh the session list).
         self._media_secret: bytes = secrets.token_bytes(32)
         self._trace_service = trace_service
+        self._exporter = exporter
 
     # -- Subscription bookkeeping -------------------------------------------
 
@@ -721,6 +723,9 @@ class WebSocketChannel(BaseChannel):
         response = await self._dispatch_trace_api_route(request, got)
         if response is not None:
             return response
+        response = await self._dispatch_exporter_api_route(request, got)
+        if response is not None:
+            return response
         response = await self._dispatch_metrics_api_route(request, got)
         if response is not None:
             return response
@@ -843,6 +848,26 @@ class WebSocketChannel(BaseChannel):
         if got == "/api/metrics":
             result = await engine.get_global_metrics(time_range)
             return _http_json_response(result)
+        return None
+
+    async def _dispatch_exporter_api_route(
+        self,
+        request: WsRequest,
+        got: str,
+    ) -> Response | None:
+        if self._exporter is None:
+            return None
+        if got == "/api/exporters":
+            metrics = self._exporter.metrics.snapshot()
+            config = {"type": type(self._exporter).__name__}
+            endpoint = getattr(self._exporter, "_endpoint", "")
+            if endpoint:
+                config["endpoint"] = endpoint
+            return _http_json_response({
+                "status": "enabled",
+                "config": config,
+                "metrics": metrics,
+            })
         return None
 
     async def _dispatch_settings_api_route(

@@ -496,6 +496,7 @@ export async function fetchGraph(
 // ── Metrics API ────────────────────────────────────────────────────────────
 
 import type {
+  ExporterStatus,
   GlobalMetrics,
   MemoryMetrics,
   ModelMetric,
@@ -602,6 +603,16 @@ export async function fetchMemoryMetrics(
   query.set("time_range", timeRange);
   return request<MemoryMetrics>(
     `${base}/api/metrics/memory?${query}`,
+    token,
+  );
+}
+
+export async function fetchExporterStatus(
+  token: string,
+  base = "",
+): Promise<ExporterStatus> {
+  return request<ExporterStatus>(
+    `${base}/api/exporters`,
     token,
   );
 }

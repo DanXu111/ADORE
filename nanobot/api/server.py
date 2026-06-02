@@ -382,6 +382,7 @@ def create_app(
     model_name: str = "nanobot",
     request_timeout: float = 120.0,
     trace_repo=None,
+    exporter=None,
 ) -> web.Application:
     """Create the aiohttp application.
 
@@ -411,4 +412,7 @@ def create_app(
         register_trace_routes(app, service)
         register_metrics_routes(app)
 
+    from nanobot.api.exporters import register_exporter_routes
+    register_exporter_routes(app)
+    app["exporter"] = exporter
     return app

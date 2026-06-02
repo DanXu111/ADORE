@@ -163,6 +163,20 @@ class AgentDefaults(Base):
     observability: ObservabilityConfig = Field(default_factory=lambda: ObservabilityConfig())
 
 
+class ExporterConfig(Base):
+    """OTLP / external observability exporter configuration."""
+
+    enabled: bool = False
+    type: str = "otlp"  # "otlp" or "langfuse"
+    endpoint: str = "http://localhost:4318/v1/traces"
+    api_key: str = ""
+    public_key: str = ""  # Langfuse
+    secret_key: str = ""  # Langfuse
+    timeout_s: float = 5.0
+    max_retries: int = 3
+    headers: dict = Field(default_factory=dict)
+
+
 class ObservabilityConfig(Base):
     """Agent observability / tracing configuration."""
 
@@ -170,6 +184,7 @@ class ObservabilityConfig(Base):
     trace_dir: str = "."
     backend: str = "jsonl"
     metrics_enabled: bool = True
+    exporter: ExporterConfig = Field(default_factory=ExporterConfig)
 
 
 class AgentsConfig(Base):

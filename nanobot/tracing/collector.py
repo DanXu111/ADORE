@@ -56,12 +56,14 @@ class TraceCollector:
         channel: str = "",
         model: str = "",
         provider_name: str = "",
+        exporter = None,
     ) -> None:
         self._store = store
         self._session_key = session_key
         self._channel = channel
         self._model = model
         self._provider_name = provider_name
+        self._exporter = exporter
         self._trace_id = uuid.uuid4().hex[:32]
         self._turn_span: Span | None = None
         self._iteration_spans: list[Span] = []
@@ -383,6 +385,8 @@ class TraceCollector:
             return
         if loop.is_running():
             loop.create_task(self._store.write(span))
+            if self._exporter is not None:
+                loop.create_task(self._exporter.export(span))
 
     @property
     def trace_id(self) -> str:

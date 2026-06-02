@@ -256,10 +256,13 @@ class AgentLoop:
         self._pending_turn_latency_ms: dict[str, int] = {}
         self._extra_hooks: list[AgentHook] = hooks or []
         self._trace_store = None
-        if tools_config.observability.enabled:
+        self._exporter = None
+        if tools_config is not None and tools_config.observability.enabled:
             from nanobot.tracing.factory import create_store
+            from nanobot.tracing.exporters.factory import create_exporter
             from nanobot.tracing.trace_hook import TraceHook
             self._trace_store = create_store(tools_config.observability)
+            self._exporter = create_exporter(tools_config.observability)
             self._extra_hooks.append(TraceHook())
 
         self.context = ContextBuilder(workspace, timezone=timezone, disabled_skills=disabled_skills)
@@ -795,7 +798,7 @@ class AgentLoop:
                 channel=channel,
                 model=self.model,
                 provider_name=provider_name,
-            )
+                exporter=self._exporter,            )
             collector.start_turn()
         try:
             result = await self.runner.run(AgentRunSpec(

@@ -5,18 +5,20 @@ import TraceDetail from "./TraceDetail";
 import MetricsView from "./MetricsView";
 import MemoryView from "./MemoryView";
 import GraphView from "./GraphView";
+import ExporterView from "./ExporterView";
 
 interface Props {
   onBackToChat: () => void;
 }
 
-type Tab = "traces" | "graph" | "metrics" | "memory";
+type Tab = "traces" | "graph" | "metrics" | "memory" | "exporters";
 
 const TAB_OPTIONS: { key: Tab; label: string }[] = [
   { key: "traces", label: "Traces" },
   { key: "graph", label: "Graph" },
   { key: "metrics", label: "Metrics" },
   { key: "memory", label: "Memory" },
+  { key: "exporters", label: "Exporters" },
 ];
 
 export default function ObservabilityView({ onBackToChat }: Props) {
@@ -91,9 +93,13 @@ export default function ObservabilityView({ onBackToChat }: Props) {
         <div className="flex-1 min-h-0 overflow-y-auto">
           <MetricsView />
         </div>
-      ) : (
+      ) : tab === "memory" ? (
         <div className="flex-1 min-h-0 overflow-y-auto">
           <MemoryView />
+        </div>
+      ) : (
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          <ExporterView />
         </div>
       )}
     </div>

@@ -682,7 +682,10 @@ def serve(
             from nanobot.tracing.repository import TraceRepository
             trace_repo = TraceRepository(agent_loop.trace_store)
 
-    api_app = create_app(agent_loop, model_name=model_name, request_timeout=timeout, trace_repo=trace_repo)
+    api_app = create_app(
+        agent_loop, model_name=model_name, request_timeout=timeout,
+        trace_repo=trace_repo, exporter=agent_loop._exporter,
+    )
 
     async def on_startup(_app):
         await agent_loop._connect_mcp()
@@ -1092,6 +1095,7 @@ def _run_gateway(
 
     # Create trace service for the observability API
     trace_service = None
+    exporter = getattr(agent, "_exporter", None)
     if agent.trace_store is not None:
         from nanobot.tracing.sqlite_store import SqliteTraceStore
         if isinstance(agent.trace_store, SqliteTraceStore):
@@ -1114,6 +1118,7 @@ def _run_gateway(
         webui_runtime_surface=webui_runtime_surface,
         webui_runtime_capabilities=webui_runtime_capabilities,
         trace_service=trace_service,
+        exporter=exporter,
     )
 
     def _pick_heartbeat_target() -> tuple[str, str]:
