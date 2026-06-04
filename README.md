@@ -53,6 +53,25 @@ ADORE is an open-source **agent observability platform** with a production-ready
 
 ---
 
+## 📸 Screenshots
+
+### Trace List
+![Traces](Traces.png)
+
+*Browse all agent turns with session, model, token usage, and status at a glance.*
+
+### Workflow DAG
+![Graph](graph.png)
+
+*Visualize the span tree as an interactive DAG — Turn → Iteration → LLM call → Tool execution.*
+
+### Metrics Dashboard
+![Metrics](Metric.png)
+
+*Global metrics, per-tool latency, per-model token usage, and trend analysis.*
+
+---
+
 ## 🗄️ Database MCP Server
 
 A secure, read-only database query server using the MCP protocol over stdin/stdout — attach any SQLite database to your MCP-compatible agent.
